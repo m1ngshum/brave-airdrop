@@ -5,6 +5,10 @@ page URL, clicked link URL or selected text and passes it to a local macOS
 helper. The helper gives it to Apple's AirDrop service so you can choose a
 recipient. The recipient you select receives the item through AirDrop. Shared
 URLs and text can contain private information, including query parameters.
+If you choose **AirDrop Selection with Source**, the helper writes the exact
+selection and its source URL to one private temporary UTF-8 file. **Check
+AirDrop setup** sends a diagnostic message to the local helper without page
+content or recipient information.
 
 If macOS does not accept plain text, the helper writes the selection to a
 private temporary UTF-8 file for the transfer and removes it when the request

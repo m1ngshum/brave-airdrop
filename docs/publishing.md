@@ -1,5 +1,8 @@
 # Publishing plan
 
+The submission checklist below is for the existing 0.1.0 draft. The build
+command packages the checked-out candidate, including the 0.2.0 setup page.
+
 1. Review the [0.1.0 release checklist](release-review.md) and pass the
    remaining [physical device checks](testing.md) before submission.
 2. From the repository root, build a fresh extension ZIP and checksum.
@@ -13,7 +16,7 @@
      mkdir -p .build
      staging=$(mktemp -d "$PWD/.build/store-zip.XXXXXX")
      trap 'rm -rf "$staging"' EXIT
-     (cd dist && zip -X "$staging/airdrop-extension.zip" manifest.json background.js)
+     (cd dist && zip -X "$staging/airdrop-extension.zip" manifest.json background.js setup.html setup.js)
      mv "$staging/airdrop-extension.zip" .build/airdrop-extension.zip
      (cd .build && shasum -a 256 airdrop-extension.zip > airdrop-extension.zip.sha256)
    )

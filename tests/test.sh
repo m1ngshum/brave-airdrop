@@ -12,7 +12,7 @@ if scripts/install-local.sh "$id" >"$fixture/reinstall.log" 2>&1; then
   exit 1
 fi
 scripts/doctor.sh
-node --test tests/native.test.mjs
+node --test tests/native.test.mjs tests/worker.test.mjs
 scripts/uninstall-local.sh
 if scripts/doctor.sh >"$fixture/doctor.log" 2>&1; then
   echo "Doctor unexpectedly passed after uninstall" >&2

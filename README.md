@@ -22,6 +22,21 @@ and Node.js 26 LTS. Apple Silicon is the initial target.
    the recipient in the macOS interface. If the badge shows **!**, hover over
    the toolbar icon to see the error.
 
+To check the helper, right-click the toolbar icon, choose **Check AirDrop
+setup**, then click the check button. The setup page shows the install command
+for this browser's extension ID and includes help if your iPhone is missing
+from the picker. A successful check confirms the helper responded.
+
+Assign a shortcut for Local Share Bridge in **Keyboard shortcuts** in your
+browser's Extensions settings (`brave://extensions/shortcuts` in Brave). The
+shortcut shares the current page just like the toolbar button.
+
+Choose **AirDrop Selection with Source** to send one UTF-8 text file containing
+the selection, a blank line and the source HTTP(S) URL. For a selection within
+a frame, the source is the frame URL. The combined contents are limited to
+16 KiB. This action needs the 0.2.0 helper, so uninstall and reinstall the
+helper when updating from 0.1.0. The setup check can also reach a 0.1.0 helper.
+
 To uninstall, close any picker, run `scripts/uninstall-local.sh`, and remove the
 extension in Brave. To change the ID or update the local helper, uninstall and
 reinstall the helper. The installer refuses to overwrite existing files.

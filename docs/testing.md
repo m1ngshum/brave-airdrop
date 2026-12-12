@@ -44,17 +44,35 @@ feedback, and a macOS 14 run. Images and downloaded files are deferred.
 
 ## 0.2.0 checks
 
-A disposable headless Brave profile loaded the candidate and displayed the
-install command for its running extension ID. The check reported a missing
-helper, then confirmed a ping after installing the candidate helper in that
-profile. Brave registered the `_execute_action` command.
+On December 13, 2026 (Hong Kong), [issue #14](https://github.com/m1ngshum/brave-airdrop/issues/14)
+recorded checks of `aa45b6db84c56974ab7fa91fc1a7d2a9aa6ab8b5` on macOS 27.3
+with Brave 159.1.101.63. The local 0.2.0 ZIP passed integrity checks and
+contained only `manifest.json`, `background.js`, `setup.html` and `setup.js`.
+Its SHA-256 was `b4e11e79fdd9ee04c3fa14f31fb2ab0f5376545a9c7181b6fc1bea15243356e2`.
 
-- Open the setup check while the share picker is visible. Verify it reports
-  busy, then cancel the picker and retry the check.
-- Assign a shortcut in the browser's Extensions settings. Use it on an HTTPS
-  page and verify the same picker opens as when clicking the toolbar button.
-- With a nearby iPhone, share a selection with source and verify that one file
-  arrives containing the exact selected multiline Unicode text, two LF bytes
-  and its URL. Repeat for text in an HTTPS frame and test plain selection
-  separately. If the iPhone is missing, open Apple's instructions from the
-  setup page.
+In a disposable headless profile, setup displayed the install command for
+the running extension ID, detected a missing helper, advised updating the
+0.1.0 helper from `3222a96` and confirmed the matching helper before and
+after restarting Brave. Brave registered `_execute_action`. With the
+registration lock held, the helper returned `BUSY` for a synthetic example.com
+request. All eight Node tests at that revision, the installer checks and
+the Swift staging tests passed.
+
+A separate worker test uses a simulated helper. While a share is `accepted`,
+setup reports `busy` and a second share sends no request. After `cancelled`,
+setup reports `ready` and a new share reaches the helper.
+
+### Pending 0.2.0 device checks
+
+- Record the iOS version. Assign a shortcut in Brave's Extensions settings
+  and use it on an HTTPS page. Check that it opens the same picker as the
+  toolbar button.
+- With the picker open, run the setup check and verify it reports busy.
+  Try a second share and verify it reports busy without opening another
+  picker. Cancel the first picker, retry setup and reopen the picker.
+- Confirm the iPhone receives the page URL, the clicked link target and the
+  exact plain selection in separate transfers using synthetic content.
+- Share a multiline Unicode selection with source. Verify the iPhone receives
+  one UTF-8 file containing the exact selection, two LF bytes and the page
+  URL. Repeat inside an HTTPS frame and check for the frame URL. If the
+  iPhone is missing, open Apple's instructions from the setup page.

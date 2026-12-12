@@ -11,6 +11,25 @@ one-response call. Browser disconnect terminates the helper. The extension close
 macOS has not reported an outcome within five minutes. A nonblocking
 advisory lock on the registration prevents simultaneous picker attempts.
 
+The optional clean-link action opens a fixed internal preview page with a
+two-minute in-memory candidate. The worker binds the choice to the created
+tab and the document port that read the candidate. Cancel, tab close, expiration,
+a replacement preview or a worker restart invalidates the candidate. Only
+confirmation calls the existing share command. The cleaner removes a short
+list of known tracking keys while preserving retained query fields and
+fragments verbatim. It leaves recognizable signed and ambiguous queries alone.
+
+Chrome MV3 [Tabs](https://developer.chrome.com/docs/extensions/reference/api/tabs),
+[Runtime](https://developer.chrome.com/docs/extensions/reference/api/runtime)
+and [Context Menus](https://developer.chrome.com/docs/extensions/reference/api/contextMenus)
+references were checked on 2026-12-13. The preview uses the existing extension
+permissions. The preview page sends a periodic message while the decision is
+pending, following Chrome’s [extension service worker lifecycle](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle).
+Signed URL markers include those documented by
+[AWS](https://docs.aws.amazon.com/AmazonS3/latest/API/sigv4-query-string-auth.html),
+[Google Cloud](https://cloud.google.com/storage/docs/access-control/signed-urls)
+and [Azure](https://learn.microsoft.com/en-us/rest/api/storageservices/create-service-sas).
+
 This is the single-process M0 candidate. AppKit's ability to present the picker
 reliably from a browser-launched process is an acceptance gate. If it fails on
 a real Mac, reproduce and document the failure before adding a companion app

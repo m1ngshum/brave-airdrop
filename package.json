@@ -1,9 +1,10 @@
 {
   "name": "brave-airdrop",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "sh scripts/build-extension.sh",
-    "test": "npm run build && sh tests/test.sh"
+    "test": "npm run build && node --test tests/clean-link.test.mjs && sh tests/test.sh"
   },
   "devDependencies": {
     "@types/chrome": "0.3.7",

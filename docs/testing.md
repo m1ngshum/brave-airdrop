@@ -58,3 +58,24 @@ profile. Brave registered the `_execute_action` command.
   and its URL. Repeat for text in an HTTPS frame and test plain selection
   separately. If the iPhone is missing, open Apple's instructions from the
   setup page.
+
+### December 13, 2026 verification
+
+On macOS 27.3 with Brave 159.1.101.63, an isolated headless profile loaded
+the four-file 0.2.0 archive built from `aa45b6d`. Setup detected a missing
+helper, prompted for an update with the older `3222a96` helper and confirmed
+the matching helper before and after a browser restart. Holding the native
+registration lock produced a correlated `BUSY` reply for a synthetic URL.
+[Issue #14](https://github.com/m1ngshum/brave-airdrop/issues/14) tracks the
+remaining interactive shortcut, picker and iPhone checks.
+
+## Clean-link preview
+
+- Right-click a page or hyperlink and open the corresponding clean-link
+  preview. Verify the destination, URL and removed names. On a tracked
+  link, share each choice with a nearby iPhone and compare the exact
+  received URL against the respective candidate.
+- Repeat with a signed URL containing a tracking key. Confirm the preview
+  offers only the original and the received URL retains all parameters.
+- Cancel or close a preview and verify no picker opens. Verify the extension
+  tab address, browser history and logs contain no previewed URL.

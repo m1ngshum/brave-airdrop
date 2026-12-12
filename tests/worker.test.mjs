@@ -5,10 +5,15 @@ import {runInNewContext} from "node:vm";
 
 function loadWorker(onRequest) {
   const listeners = {};
+  const toolbar = {};
   const event = {addListener() {}};
   const chrome = {
     contextMenus: {onClicked: {addListener(fn) { listeners.click = fn; }}},
-    action: {onClicked: event, setTitle() {}, setBadgeText() {}},
+    action: {
+      onClicked: event,
+      setTitle({title}) { toolbar.title = title; },
+      setBadgeText({text}) { toolbar.badge = text; }
+    },
     runtime: {
       getURL: path => "chrome-extension://example/" + path,
       onMessage: {addListener(fn) { listeners.check = fn; }},
@@ -24,7 +29,7 @@ function loadWorker(onRequest) {
   };
   runInNewContext(readFileSync("dist/background.js", "utf8"),
     {chrome, crypto, URL, TextEncoder, setTimeout, clearTimeout});
-  return listeners;
+  return {...listeners, toolbar};
 }
 
 test("selection actions share the chosen content and attribute frames correctly", () => {
@@ -63,4 +68,38 @@ test("setup distinguishes older helpers and ignores unrelated ping replies", () 
   capabilities = ["selectionWithSource"];
   run();
   assert.deepEqual(results, ["legacy", "ready"]);
+});
+
+test("an accepted share blocks setup and a second share until cancellation", () => {
+  const actions = [];
+  const results = [];
+  let cancel;
+  const {click, check, toolbar} = loadWorker(({action, requestId}, reply) => {
+    actions.push(action);
+    const response = {version: 1, requestId};
+    if (action === "ping") {
+      reply({...response, status: "ready", capabilities: ["selectionWithSource"]});
+      return;
+    }
+    reply({...response, status: "accepted"});
+    if (actions.length === 1) cancel = () => reply({...response, status: "cancelled"});
+    else reply({...response, status: "shared"});
+  });
+  const share = () => click({menuItemId: "selection", selectionText: "許可\n🐱"});
+  const setup = {url: "chrome-extension://example/setup.html"};
+  const run = () => check("check-setup", setup, status => results.push(status));
+
+  share();
+  run();
+  share();
+  try {
+    assert.deepEqual(toolbar, {title: "AirDrop: wait for the current request to finish", badge: "!"});
+  } finally {
+    cancel();
+  }
+  assert.deepEqual(toolbar, {title: "AirDrop current page", badge: ""});
+  run();
+  share();
+  assert.deepEqual(results, ["busy", "ready"]);
+  assert.deepEqual(actions, ["share", "ping", "share"]);
 });

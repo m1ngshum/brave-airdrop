@@ -44,17 +44,60 @@ feedback, and a macOS 14 run. Images and downloaded files are deferred.
 
 ## 0.2.0 checks
 
-A disposable headless Brave profile loaded the candidate and displayed the
-install command for its running extension ID. The check reported a missing
-helper, then confirmed a ping after installing the candidate helper in that
-profile. Brave registered the `_execute_action` command.
+On December 13, 2026 (Hong Kong), [issue #14](https://github.com/m1ngshum/brave-airdrop/issues/14)
+recorded checks of `aa45b6db84c56974ab7fa91fc1a7d2a9aa6ab8b5` on macOS 27.3
+with Brave 159.1.101.63. The local 0.2.0 ZIP passed integrity checks and
+contained only `manifest.json`, `background.js`, `setup.html` and `setup.js`.
+Its SHA-256 was `b4e11e79fdd9ee04c3fa14f31fb2ab0f5376545a9c7181b6fc1bea15243356e2`.
 
-- Open the setup check while the share picker is visible. Verify it reports
-  busy, then cancel the picker and retry the check.
-- Assign a shortcut in the browser's Extensions settings. Use it on an HTTPS
-  page and verify the same picker opens as when clicking the toolbar button.
-- With a nearby iPhone, share a selection with source and verify that one file
-  arrives containing the exact selected multiline Unicode text, two LF bytes
-  and its URL. Repeat for text in an HTTPS frame and test plain selection
-  separately. If the iPhone is missing, open Apple's instructions from the
-  setup page.
+In a disposable headless profile, setup displayed the install command for
+the running extension ID, detected a missing helper, advised updating the
+0.1.0 helper from `3222a96` and confirmed the matching helper before and
+after restarting Brave. Brave registered `_execute_action`. With the
+registration lock held, the helper returned `BUSY` for a synthetic example.com
+request. All eight Node tests at that revision, the installer checks and
+the Swift staging tests passed.
+
+A separate worker test uses a simulated helper. While a share is `accepted`,
+setup reports `busy` and a second share sends no request. After `cancelled`,
+setup reports `ready` and a new share reaches the helper.
+
+### Attended checks on December 13, 2026
+
+The tester reported iOS 27.3. The assigned shortcut opened the picker.
+A second share showed a busy warning without opening another picker.
+Cancel cleared the warning and retry reopened the picker. A later selection
+test revealed a window running 0.1.0, so the version used for those earlier
+checks remains unconfirmed.
+
+After reloading `aa45b6d` in the regular profile, Brave reported 0.2.0.
+The shortcut remained assigned, setup reached the matching helper and both
+selection actions appeared in the menu.
+
+**AirDrop Selection with Source failed to preserve a line break.** The
+synthetic `<pre>` selection was `AirDrop 0.2.0\n许可 🐱`, where `\n` denotes
+one LF byte. The staged UTF-8 file on the Mac contained
+`AirDrop 0.2.0 许可 🐱\n\nhttp://127.0.0.1:54694/`. A space replaced the
+first LF. The Unicode text, blank line and page URL were intact. Receipt
+on the iPhone remains unconfirmed.
+
+Chromium's [context-menu code](https://github.com/chromium/chromium/blob/159.0.8154.59/chrome/browser/renderer_context_menu/render_view_context_menu.cc#L3108-L3115)
+can replace [line breaks](https://github.com/chromium/chromium/blob/159.0.8154.59/components/omnibox/browser/autocomplete_input.cc#L39-L43)
+with spaces before passing [selectionText](https://github.com/chromium/chromium/blob/159.0.8154.59/chrome/browser/extensions/menu_manager.cc#L736-L737)
+to the extension. In an offline check, the worker and Swift helper preserved
+both the LF and space variants byte for byte when given each as input.
+
+### Pending 0.2.0 device checks
+
+- Repeat the shortcut, busy, Cancel and retry checks in a window verified
+  to run 0.2.0. On an HTTPS page, check that the assigned shortcut opens
+  the same picker as the toolbar button.
+- With the picker open, run the setup check and verify it reports busy.
+  Try a second share and verify it reports busy without opening another
+  picker. Cancel the first picker, retry setup and reopen the picker.
+- Confirm the iPhone receives the page URL, the clicked link target and the
+  exact plain selection in separate transfers using synthetic content.
+- After a fix, repeat the multiline test above. Verify the iPhone receives
+  one UTF-8 file containing the exact selection, two LF bytes and the page
+  URL. Repeat inside an HTTPS frame and check for the frame URL. If the
+  iPhone is missing, open Apple's instructions from the setup page.

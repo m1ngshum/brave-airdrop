@@ -1,6 +1,7 @@
 # Architecture and trust model
 
-The MV3 worker listens for the toolbar and three context-menu actions. It uses
+The MV3 worker handles the toolbar action and context-menu commands. The
+configurable browser shortcut invokes the toolbar action. It uses
 `activeTab`, `contextMenus` and `nativeMessaging`. There are no host permissions,
 content scripts, external message handlers, or network calls. It sends one
 request over a Chrome native messaging port. A Swift executable uses AppKit's
@@ -16,8 +17,11 @@ a real Mac, reproduce and document the failure before adding a companion app
 and authenticated local IPC.
 
 Protocol 1 uses a four-byte little-endian length and UTF-8 JSON. The request has
-a UUID, `share` action, kind and matching one-field payload. The diagnostic
-`ping` request opens no UI. The host rejects oversized frames, unsupported
+a UUID, a `share` action, kind and a matching payload. A URL or plain selection
+uses one payload field. `selectionWithSource` uses separate text and URL
+fields and always stages one UTF-8 file. Its 16 KiB limit includes the URL and
+two LF bytes. The setup page sends a diagnostic `ping` through the worker and
+confirms a correlated `ready` reply. A ping opens no macOS UI. The host rejects oversized frames, unsupported
 schemes, credential-bearing URLs and all caller-supplied file requests. If
 AppKit rejects plain text, the helper supplies a generated UTF-8 text file from
 a private temporary directory. It removes the directory on completion, failure,

@@ -40,3 +40,20 @@ byte-for-byte Unicode, newline, and emoji preservation and private permissions.
 Still pending: a clean-profile install, Brave
 restart, simultaneous requests, missing-helper and unavailable-AirDrop
 feedback, and a macOS 14 run. Images and downloaded files are deferred.
+
+## 0.2.0 checks
+
+A disposable headless Brave profile loaded the candidate and displayed the
+install command for its running extension ID. The check reported a missing
+helper, then confirmed a ping after installing the candidate helper in that
+profile. Brave registered the `_execute_action` command.
+
+- Open the setup check while the share picker is visible. Verify it reports
+  busy, then cancel the picker and retry the check.
+- Assign a shortcut in the browser's Extensions settings. Use it on an HTTPS
+  page and verify the same picker opens as when clicking the toolbar button.
+- With a nearby iPhone, share a selection with source and verify that one file
+  arrives containing the exact selected multiline Unicode text, two LF bytes
+  and its URL. Repeat for text in an HTTPS frame and test plain selection
+  separately. If the iPhone is missing, open Apple's instructions from the
+  setup page.

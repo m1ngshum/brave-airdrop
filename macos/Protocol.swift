@@ -2,6 +2,10 @@ import Foundation
 
 enum InvalidRequest: Error { case invalid }
 
+struct SelectionWithSource {
+    let contents: String
+}
+
 struct Request {
     let id: String
     let item: Any?
@@ -18,22 +22,35 @@ struct Request {
             return
         }
         guard action == "share", Set(json.keys) == ["version", "requestId", "action", "kind", "payload"],
-              let kind = json["kind"] as? String, let payload = json["payload"] as? [String: String],
-              payload.count == 1, let value = payload[kind], !value.isEmpty else { throw InvalidRequest.invalid }
+              let kind = json["kind"] as? String, let payload = json["payload"] as? [String: String]
+              else { throw InvalidRequest.invalid }
         switch kind {
         case "url":
-            guard value.utf8.count <= 8192, !value.unicodeScalars.contains(where: {
-                CharacterSet.whitespacesAndNewlines.contains($0) || CharacterSet.controlCharacters.contains($0)
-            }), let url = URL(string: value, encodingInvalidCharacters: false),
-            let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
-            let host = url.host(), !host.isEmpty, url.user == nil, url.password == nil
-            else { throw InvalidRequest.invalid }
-            item = url
+            guard payload.count == 1, let value = payload["url"] else { throw InvalidRequest.invalid }
+            item = try Self.validatedURL(value)
         case "text":
-            guard value.utf8.count <= 16384 else { throw InvalidRequest.invalid }
+            guard payload.count == 1, let value = payload["text"], !value.isEmpty,
+                  value.utf8.count <= 16384 else { throw InvalidRequest.invalid }
             item = value
+        case "selectionWithSource":
+            guard payload.count == 2, let text = payload["text"], !text.isEmpty,
+                  let source = payload["url"],
+                  text.utf8.count + 2 + source.utf8.count <= 16384
+                  else { throw InvalidRequest.invalid }
+            _ = try Self.validatedURL(source)
+            item = SelectionWithSource(contents: text + "\n\n" + source)
         default: throw InvalidRequest.invalid
         }
+    }
+
+    private static func validatedURL(_ value: String) throws -> URL {
+        guard value.utf8.count <= 8192, !value.unicodeScalars.contains(where: {
+            CharacterSet.whitespacesAndNewlines.contains($0) || CharacterSet.controlCharacters.contains($0)
+        }), let url = URL(string: value, encodingInvalidCharacters: false),
+        let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+        let host = url.host(), !host.isEmpty, url.user == nil, url.password == nil
+        else { throw InvalidRequest.invalid }
+        return url
     }
 }
 

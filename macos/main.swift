@@ -70,11 +70,15 @@ func run() throws {
     else { respond("error", id: request.id, code: "AIRDROP_UNAVAILABLE"); return }
 
     var stagedFile: URL?
-    if let text = item as? String, !service.canPerform(withItems: [text]) {
-        do { stagedFile = try stageSelection(text) } catch {
-            respond("error", id: request.id, code: "SHARE_FAILED")
-            return
+    do {
+        if let selection = item as? SelectionWithSource {
+            stagedFile = try stageSelection(selection.contents)
+        } else if let text = item as? String, !service.canPerform(withItems: [text]) {
+            stagedFile = try stageSelection(text)
         }
+    } catch {
+        respond("error", id: request.id, code: "SHARE_FAILED")
+        return
     }
     let items = [stagedFile.map { $0 as Any } ?? item]
     let delegate = Share(id: request.id, service: service, stagedFile: stagedFile)

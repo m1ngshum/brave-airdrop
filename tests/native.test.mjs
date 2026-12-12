@@ -61,3 +61,22 @@ test("rejects unsupported protocol, content and excessive UTF-8", () => {
     assert.deepEqual(invoke(frame(body)), {version: 1, requestId, status: "error", error: {code: "INVALID_REQUEST"}});
   }
 });
+
+test("selection with source rejects invalid or oversized payloads before AppKit", () => {
+  const share = {...request, kind: "selectionWithSource"};
+  const url = "https://example.com/";
+  for (const payload of [
+    {text: "valid"},
+    {text: "", url},
+    {text: "valid", url, extra: "unexpected"},
+    {text: "valid", url: "file:///etc/passwd"},
+    {text: "valid", url: "https://user:password@example.com/"},
+    {text: "valid", url: "https://example.com/\n"},
+    {text: "valid", url: url + "a".repeat(8192)},
+    {text: "界".repeat(5460), url}
+  ]) {
+    assert.deepEqual(invoke(frame({...share, payload})), {
+      version: 1, requestId, status: "error", error: {code: "INVALID_REQUEST"}
+    });
+  }
+});

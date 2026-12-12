@@ -12,6 +12,9 @@ checkButton.addEventListener("click", async () => {
       case "ready":
         setupStatus.textContent = "The macOS helper responded for this extension. Choose a recipient in the AirDrop picker when you share.";
         break;
+      case "legacy":
+        setupStatus.textContent = "The helper connected but did not confirm support for AirDrop Selection with Source. Update it using the steps below.";
+        break;
       case "busy":
         setupStatus.textContent = "An AirDrop request is already running. Close the picker or wait for the request to finish, then check again.";
         break;

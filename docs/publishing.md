@@ -1,9 +1,10 @@
 # Publishing plan
 
-The submission checklist below is for the existing 0.1.0 draft. The build
-command packages the checked-out candidate, including the 0.2.0 setup page.
+The current source builds 0.2.0. For the existing 0.1.0 draft, use the
+[0.1.0 packaging instructions and source](https://github.com/m1ngshum/brave-airdrop/blob/3222a96fda7a6bed1c575166a27498ba84cac9b8/docs/publishing.md).
+Check the version in the archived manifest against the intended submission.
 
-1. Review the [0.1.0 release checklist](release-review.md) and pass the
+1. Review the [release checklist](release-review.md) and pass the
    remaining [physical device checks](testing.md) before submission.
 2. From the repository root, build a fresh extension ZIP and checksum.
    Review the ZIP contents. The manifest must be at the archive root.
@@ -16,13 +17,13 @@ command packages the checked-out candidate, including the 0.2.0 setup page.
      mkdir -p .build
      staging=$(mktemp -d "$PWD/.build/store-zip.XXXXXX")
      trap 'rm -rf "$staging"' EXIT
-     (cd dist && zip -X "$staging/airdrop-extension.zip" manifest.json background.js setup.html setup.js)
+     (cd dist && zip -MM -X "$staging/airdrop-extension.zip" manifest.json background.js setup.html setup.js)
      mv "$staging/airdrop-extension.zip" .build/airdrop-extension.zip
      (cd .build && shasum -a 256 airdrop-extension.zip > airdrop-extension.zip.sha256)
    )
    ```
 
-3. Use the existing 0.1.0 item in the [Chrome Web Store Developer Dashboard](https://developer.chrome.com/docs/webstore/publish).
+3. Use the existing Local Share Bridge item in the [Chrome Web Store Developer Dashboard](https://developer.chrome.com/docs/webstore/publish).
    Confirm that its extension ID is `blbeidgcnkmmlcmgafgpgoaaabnnokga`.
    Prepare the icon, screenshot, public [privacy policy](privacy.md), permission
    justifications, and reviewer instructions before requesting public review.
@@ -33,7 +34,7 @@ command packages the checked-out candidate, including the 0.2.0 setup page.
 
 The Chrome Web Store installs the browser extension. Users build and register
 the macOS helper separately with Xcode Command Line Tools. Public distribution
-is the planned visibility for 0.1.0.
+is the planned visibility.
 
 ## Terms and submission checks
 

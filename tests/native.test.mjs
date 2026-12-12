@@ -38,8 +38,15 @@ test("installer restricts the executable and manifest to the installing user", (
 });
 
 test("registered caller gets a correlated ping; other origins are rejected", () => {
-  assert.deepEqual(invoke(frame(ping)), {version: 1, requestId, status: "ready"});
+  assert.deepEqual(invoke(frame(ping)), {version: 1, requestId, status: "ready", capabilities: ["selectionWithSource"]});
   assert.equal(invoke(frame(ping), origin.replace("abcd", "aaaa")).error.code, "UNAUTHORIZED");
+});
+
+test("rejects UTF-16 JSON even when it contains a valid ping", () => {
+  const body = Buffer.from(JSON.stringify(ping), "utf16le");
+  const header = Buffer.alloc(4);
+  header.writeUInt32LE(body.length);
+  assert.equal(invoke(Buffer.concat([header, body])).error?.code, "INVALID_REQUEST");
 });
 
 test("invalid and truncated frames cannot invoke AppKit", () => {

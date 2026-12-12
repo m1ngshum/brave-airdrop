@@ -1,6 +1,6 @@
-# 0.1.0 release review
+# Release review
 
-**Status: ready for review.** Page, hyperlink, and selected Unicode text
+In 0.1.0 device tests, a page, a hyperlink and selected Unicode text
 arrived on an iPhone. When macOS rejects plain text, the helper shares the
 selection as a UTF-8 `.txt` file. Store packaging and clean-machine validation
 remain pending.
@@ -37,7 +37,12 @@ uses no analytics. See the [privacy policy](privacy.md).
    Right-click the page, its IANA hyperlink, and selected text to test
    the three context-menu actions. Confirm the corresponding URL or text on
    the phone. The text may arrive as `AirDrop Selection.txt`.
-4. Close any open picker and run `scripts/uninstall-local.sh`. Remove the
+4. For 0.2.0, right-click the toolbar icon, choose **Check AirDrop setup**
+   and run the check. Update the helper if prompted. Assign a keyboard
+   shortcut and use it to share the current page. Test **AirDrop Selection
+   with Source** and confirm the received file includes the selection, a
+   blank line and the source URL. See the [device checks](testing.md#020-checks).
+5. Close any open picker and run `scripts/uninstall-local.sh`. Remove the
    extension in Brave.
 
 ## Submission checklist

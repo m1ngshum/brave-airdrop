@@ -21,7 +21,9 @@ a UUID, a `share` action, kind and a matching payload. A URL or plain selection
 uses one payload field. `selectionWithSource` uses separate text and URL
 fields and always stages one UTF-8 file. Its 16 KiB limit includes the URL and
 two LF bytes. The setup page sends a diagnostic `ping` through the worker and
-confirms a correlated `ready` reply. A ping opens no macOS UI. The host rejects oversized frames, unsupported
+confirms a correlated `ready` reply. Its optional `capabilities` list advertises
+`selectionWithSource`. A legacy reply still confirms connectivity. A ping
+opens no macOS UI. The host rejects oversized frames, non-UTF-8 JSON, unsupported
 schemes, credential-bearing URLs and all caller-supplied file requests. If
 AppKit rejects plain text, the helper supplies a generated UTF-8 text file from
 a private temporary directory. It removes the directory on completion, failure,

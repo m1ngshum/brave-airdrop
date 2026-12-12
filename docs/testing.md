@@ -2,7 +2,8 @@
 
 `npm test` builds the extension and runs the installer and Swift host in a
 temporary home. It covers exact origin matching, diagnostic framing, malformed
-and oversized frames, unsupported requests, install permissions, refusing to
+and oversized frames, UTF-16 rejection, legacy and current setup replies,
+unsupported requests, install permissions, refusing to
 overwrite an existing registration, and retrying an interrupted uninstall.
 Physical AirDrop tests require a nearby receiver.
 

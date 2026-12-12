@@ -35,7 +35,8 @@ Choose **AirDrop Selection with Source** to send one UTF-8 text file containing
 the selection, a blank line and the source HTTP(S) URL. For a selection within
 a frame, the source is the frame URL. The combined contents are limited to
 16 KiB. This action needs the 0.2.0 helper, so uninstall and reinstall the
-helper when updating from 0.1.0. The setup check can also reach a 0.1.0 helper.
+helper when updating from 0.1.0. The setup check flags a connected helper
+that cannot confirm support for sharing with source.
 
 To uninstall, close any picker, run `scripts/uninstall-local.sh`, and remove the
 extension in Brave. To change the ID or update the local helper, uninstall and

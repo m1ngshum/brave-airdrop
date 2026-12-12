@@ -70,12 +70,16 @@ func readFrame(from handle: FileHandle) throws -> Data {
     let header = try readExactly(4, from: handle)
     let count = header.enumerated().reduce(0) { $0 | (Int($1.element) << (8 * $1.offset)) }
     guard (1...131072).contains(count) else { throw InvalidRequest.invalid }
-    return try readExactly(count, from: handle)
+    let body = try readExactly(count, from: handle)
+    // JSONSerialization also accepts UTF-16/32. Raw NUL bytes are invalid in UTF-8 JSON.
+    guard !body.contains(0), String(data: body, encoding: .utf8) != nil else { throw InvalidRequest.invalid }
+    return body
 }
 
 @discardableResult
 func respond(_ status: String, id: String?, code: String? = nil) -> Bool {
     var reply: [String: Any] = ["version": 1, "requestId": id as Any? ?? NSNull(), "status": status]
+    if status == "ready" { reply["capabilities"] = ["selectionWithSource"] }
     if let code { reply["error"] = ["code": code] }
     do {
         let data = try JSONSerialization.data(withJSONObject: reply)

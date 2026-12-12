@@ -115,6 +115,9 @@ try {
     if (response.version !== 1 || response.requestId !== requestId || response.status !== "ready") {
       throw Error("Unexpected native ping response.");
     }
+    if (!Array.isArray(response.capabilities) || !response.capabilities.includes("selectionWithSource")) {
+      console.warn("Update the helper to confirm support for AirDrop Selection with Source.");
+    }
     console.log("Native protocol ready for extension " + origin.slice(19, -1) + ". Compare with brave://extensions.");
   } else {
     throw Error("Unknown command.");

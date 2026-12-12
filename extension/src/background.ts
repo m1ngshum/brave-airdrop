@@ -129,9 +129,11 @@ function checkSetup(sendResponse: (status: string) => void) {
   });
   port.onMessage.addListener((reply: unknown) => {
     if (!reply || typeof reply !== "object") return;
-    const response = reply as {version?: number; requestId?: string; status?: string};
+    const response = reply as {version?: number; requestId?: string; status?: string; capabilities?: unknown};
     if (response.version === 1 && response.requestId === requestId && response.status === "ready") {
-      finish("ready");
+      const capabilities = response.capabilities;
+      const supportsSource = Array.isArray(capabilities) && capabilities.includes("selectionWithSource");
+      finish(supportsSource ? "ready" : "legacy");
     }
   });
   try {

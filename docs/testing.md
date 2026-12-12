@@ -62,17 +62,42 @@ A separate worker test uses a simulated helper. While a share is `accepted`,
 setup reports `busy` and a second share sends no request. After `cancelled`,
 setup reports `ready` and a new share reaches the helper.
 
+### Attended checks on December 13, 2026
+
+The tester reported iOS 27.3. The assigned shortcut opened the picker.
+A second share showed a busy warning without opening another picker.
+Cancel cleared the warning and retry reopened the picker. A later selection
+test revealed a window running 0.1.0, so the version used for those earlier
+checks remains unconfirmed.
+
+After reloading `aa45b6d` in the regular profile, Brave reported 0.2.0.
+The shortcut remained assigned, setup reached the matching helper and both
+selection actions appeared in the menu.
+
+**AirDrop Selection with Source failed to preserve a line break.** The
+synthetic `<pre>` selection was `AirDrop 0.2.0\n许可 🐱`, where `\n` denotes
+one LF byte. The staged UTF-8 file on the Mac contained
+`AirDrop 0.2.0 许可 🐱\n\nhttp://127.0.0.1:54694/`. A space replaced the
+first LF. The Unicode text, blank line and page URL were intact. Receipt
+on the iPhone remains unconfirmed.
+
+Chromium's [context-menu code](https://github.com/chromium/chromium/blob/159.0.8154.59/chrome/browser/renderer_context_menu/render_view_context_menu.cc#L3108-L3115)
+can replace [line breaks](https://github.com/chromium/chromium/blob/159.0.8154.59/components/omnibox/browser/autocomplete_input.cc#L39-L43)
+with spaces before passing [selectionText](https://github.com/chromium/chromium/blob/159.0.8154.59/chrome/browser/extensions/menu_manager.cc#L736-L737)
+to the extension. In an offline check, the worker and Swift helper preserved
+both the LF and space variants byte for byte when given each as input.
+
 ### Pending 0.2.0 device checks
 
-- Record the iOS version. Assign a shortcut in Brave's Extensions settings
-  and use it on an HTTPS page. Check that it opens the same picker as the
-  toolbar button.
+- Repeat the shortcut, busy, Cancel and retry checks in a window verified
+  to run 0.2.0. On an HTTPS page, check that the assigned shortcut opens
+  the same picker as the toolbar button.
 - With the picker open, run the setup check and verify it reports busy.
   Try a second share and verify it reports busy without opening another
   picker. Cancel the first picker, retry setup and reopen the picker.
 - Confirm the iPhone receives the page URL, the clicked link target and the
   exact plain selection in separate transfers using synthetic content.
-- Share a multiline Unicode selection with source. Verify the iPhone receives
+- After a fix, repeat the multiline test above. Verify the iPhone receives
   one UTF-8 file containing the exact selection, two LF bytes and the page
   URL. Repeat inside an HTTPS frame and check for the frame URL. If the
   iPhone is missing, open Apple's instructions from the setup page.

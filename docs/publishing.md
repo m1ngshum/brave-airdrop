@@ -1,6 +1,6 @@
 # Publishing plan
 
-The current source builds 0.2.0. For the existing 0.1.0 draft, use the
+This branch packages the clean-link preview along with the setup page. For the existing 0.1.0 draft, use the
 [0.1.0 packaging instructions and source](https://github.com/m1ngshum/brave-airdrop/blob/3222a96fda7a6bed1c575166a27498ba84cac9b8/docs/publishing.md).
 Check the version in the archived manifest against the intended submission.
 
@@ -17,7 +17,7 @@ Check the version in the archived manifest against the intended submission.
      mkdir -p .build
      staging=$(mktemp -d "$PWD/.build/store-zip.XXXXXX")
      trap 'rm -rf "$staging"' EXIT
-     (cd dist && zip -MM -X "$staging/airdrop-extension.zip" manifest.json background.js setup.html setup.js)
+     (cd dist && zip -MM -X "$staging/airdrop-extension.zip" manifest.json background.js setup.html setup.js clean-link.js preview.html preview.js)
      mv "$staging/airdrop-extension.zip" .build/airdrop-extension.zip
      (cd .build && shasum -a 256 airdrop-extension.zip > airdrop-extension.zip.sha256)
    )

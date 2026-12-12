@@ -2,10 +2,26 @@
 
 The MV3 worker handles the toolbar action and context-menu commands. The
 configurable browser shortcut invokes the toolbar action. It uses
-`activeTab`, `contextMenus` and `nativeMessaging`. There are no host permissions,
-content scripts, external message handlers, or network calls. It sends one
-request over a Chrome native messaging port. A Swift executable uses AppKit's
-public `NSSharingService.Name.sendViaAirDrop` on the main thread. Holding a port
+`activeTab`, `contextMenus`, `scripting` and `nativeMessaging`. There are no
+persistent host grants, automatically injected scripts, external message
+handlers or network calls.
+
+For a noneditable selection whose menu text contains spaces, the worker uses
+[temporary tab access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab)
+to [run one isolated function](https://developer.chrome.com/docs/extensions/reference/api/scripting)
+in the clicked HTTP(S) frame. It passes SHA-256 digests of the URL and menu
+text plus the text length. The function checks the URL before reading
+`document.getSelection()`. It returns text only if replacing each LF, CR,
+tab, line separator or paragraph separator with one space matches the menu
+digest. The worker independently checks the frame ID, normalized text and
+UTF-8 limit. It keeps the share busy during lookup and uses the menu text
+on denial, mismatch, unavailable Web Crypto or a 1.5-second timeout. Late
+results are ignored. This cannot recover whitespace Brave trimmed from
+the ends of a selection.
+
+The worker sends one request over a Chrome native messaging port. A Swift
+executable uses AppKit's public `NSSharingService.Name.sendViaAirDrop` on the
+main thread. Holding a port
 keeps the native process alive for the delegate's terminal reply, unlike a
 one-response call. Browser disconnect terminates the helper. The extension closes the port if
 macOS has not reported an outcome within five minutes. A nonblocking

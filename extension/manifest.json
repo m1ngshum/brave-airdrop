@@ -2,11 +2,12 @@
   "manifest_version": 3,
   "name": "Local Share Bridge",
   "description": "Share pages, links and selected text using the macOS AirDrop picker and a separately installed native helper.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "permissions": [
     "activeTab",
     "contextMenus",
-    "nativeMessaging"
+    "nativeMessaging",
+    "scripting"
   ],
   "background": {
     "service_worker": "background.js"

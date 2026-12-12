@@ -1,6 +1,6 @@
 # Publishing plan
 
-The current source builds 0.2.0. For the existing 0.1.0 draft, use the
+The current source builds 0.2.1. For the existing 0.1.0 draft, use the
 [0.1.0 packaging instructions and source](https://github.com/m1ngshum/brave-airdrop/blob/3222a96fda7a6bed1c575166a27498ba84cac9b8/docs/publishing.md).
 Check the version in the archived manifest against the intended submission.
 

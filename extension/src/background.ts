@@ -13,7 +13,47 @@ function clearFeedback() {
 const utf8 = new TextEncoder();
 type SharePayload = {url: string} | {text: string} | {text: string; url: string};
 
-function share(kind: "url" | "text" | "selectionWithSource", value?: string, source?: string) {
+async function readSelection(tabId: number, frameId: number, source: string, menuText: string) {
+  let timeout: number | undefined;
+  try {
+    // The frame may have navigated. Pass digests instead of the original URL and menu text.
+    const digest = async (value: string) =>
+      Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(value))));
+    const lookup = chrome.scripting.executeScript({
+      target: {tabId, frameIds: [frameId]}, world: "ISOLATED", injectImmediately: true,
+      args: [await digest(source), menuText.length, await digest(menuText)],
+      func: async (url: number[], length: number, expected: number[]) => {
+        const matches = async (value: string, hash: number[]) => {
+          const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+          return new Uint8Array(bytes).every((byte, i) => byte === hash[i]);
+        };
+        const href = location.href;
+        if (!crypto.subtle || !(await matches(href, url)) || href !== location.href) return null;
+        const active = document.activeElement;
+        if (active && (active.matches("input, textarea") ||
+            ("isContentEditable" in active && active.isContentEditable))) return null;
+        const text = document.getSelection()?.toString();
+        if (text?.length !== length) return null;
+        // Chromium replaces each of these characters with one space in selectionText.
+        const normalized = text.replace(/[\n\r\t\u2028\u2029]/g, " ");
+        return await matches(normalized, expected) ? text : null;
+      }
+    });
+    const [frame] = await Promise.race([
+      lookup, new Promise<[]>(resolve => { timeout = setTimeout(() => resolve([]), 1500); })
+    ]);
+    const text = frame?.result;
+    if (frame?.frameId === frameId && typeof text === "string" &&
+        text.replace(/[\n\r\t\u2028\u2029]/g, " ") === menuText) return text;
+  } catch {
+    // Restricted pages and inaccessible frames still support the menu text.
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function share(kind: "url" | "text" | "selectionWithSource", value?: string, source?: string,
+                     tabId?: number, frameId = 0) {
   if (busy) {
     feedback("AirDrop: wait for the current request to finish");
     return;
@@ -47,6 +87,13 @@ function share(kind: "url" | "text" | "selectionWithSource", value?: string, sou
   }
   busy = true;
   clearFeedback();
+  if ("text" in payload && tabId !== undefined && source && /^https?:\/\//.test(source) &&
+      source.length <= 8192 && value.includes(" ")) {
+    const text = await readSelection(tabId, frameId, source, value);
+    if (text && utf8.encode("url" in payload ? text + "\n\n" + payload.url : text).length <= 16384) {
+      payload.text = text;
+    }
+  }
   const requestId = crypto.randomUUID();
   let port: chrome.runtime.Port;
   try {
@@ -157,14 +204,17 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({id: "setup", title: "Check AirDrop setup", contexts: ["action"]});
 });
 chrome.action.onClicked.addListener(tab => share("url", tab.url));
-chrome.contextMenus.onClicked.addListener(info => {
+chrome.contextMenus.onClicked.addListener((info, tab) => {
   switch (info.menuItemId) {
     case "page": share("url", info.pageUrl); break;
     case "link": share("url", info.linkUrl); break;
-    case "selection": share("text", info.selectionText); break;
-    case "selectionWithSource":
-      share("selectionWithSource", info.selectionText, info.frameId ? info.frameUrl : info.pageUrl);
-      break;
+    case "selection":
+    case "selectionWithSource": {
+      const source = info.frameId || info.frameUrl ? info.frameUrl : info.pageUrl;
+      const canRead = !info.editable && !(info.frameUrl && info.frameId === undefined);
+      return share(info.menuItemId === "selection" ? "text" : "selectionWithSource",
+        info.selectionText, source, canRead ? tab?.id : undefined, info.frameId);
+    }
     case "setup": void chrome.runtime.openOptionsPage(); break;
   }
 });

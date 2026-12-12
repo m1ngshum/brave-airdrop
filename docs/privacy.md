@@ -5,11 +5,18 @@ page URL, clicked link URL or selected text and passes it to a local macOS
 helper. The helper gives it to Apple's AirDrop service so you can choose a
 recipient. The recipient you select receives the item through AirDrop. Shared
 URLs and text can contain private information, including query parameters.
-For either selection action, the helper receives the text Brave provides.
-Brave may replace line breaks with spaces. If you choose **AirDrop Selection
-with Source**, the helper writes that text and its source URL to one private
-temporary UTF-8 file. **Check AirDrop setup** sends a diagnostic message to
-the local helper without page content or recipient information.
+
+Brave may replace line breaks and tabs with spaces in the context menu.
+The extension uses temporary tab access to check the selected text in the
+clicked frame only when you choose a selection action. It skips
+editable fields. The check uses local fingerprints of the source URL and
+menu text to verify a match before returning text from the frame. If the
+check fails or times out, the helper receives Brave's menu text.
+
+If you choose **AirDrop Selection with Source**, the helper writes the text
+and its source URL to one private temporary UTF-8 file. **Check AirDrop
+setup** sends a diagnostic message to the local helper without page content
+or recipient information.
 
 If macOS does not accept plain text, the helper writes the selection to a
 private temporary UTF-8 file for the transfer and removes it when the request

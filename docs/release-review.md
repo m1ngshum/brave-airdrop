@@ -12,9 +12,10 @@ uses no analytics. See the [privacy policy](privacy.md).
 
 | Permission | Purpose |
 | --- | --- |
-| `activeTab` | Read the current page URL when the user invokes the toolbar action. |
+| `activeTab` | Read the current URL on invocation and grant temporary access for a selection action. |
 | `contextMenus` | Offer sharing actions on the page, links and selected text. |
 | `nativeMessaging` | Send the item and receive status from the locally installed helper. |
+| `scripting` | Check the live selection in the clicked frame only on a selection action to restore line breaks and tabs. |
 
 ## Reviewer setup
 
@@ -37,11 +38,12 @@ uses no analytics. See the [privacy policy](privacy.md).
    Right-click the page, its IANA hyperlink, and selected text to test
    the three context-menu actions. Confirm the corresponding URL or text on
    the phone. The text may arrive as `AirDrop Selection.txt`.
-4. For 0.2.0, right-click the toolbar icon, choose **Check AirDrop setup**
+4. For 0.2.1, right-click the toolbar icon, choose **Check AirDrop setup**
    and run the check. Update the helper if prompted. Assign a keyboard
    shortcut and use it to share the current page. Test **AirDrop Selection
-   with Source** and confirm the received file includes the selection, a
-   blank line and the source URL. See the [device checks](testing.md#020-checks).
+   with Source** and confirm the received file includes a multiline
+   selection, a blank line and the source URL. See the
+   [device checks](testing.md#021-checks).
 5. Close any open picker and run `scripts/uninstall-local.sh`. Remove the
    extension in Brave.
 

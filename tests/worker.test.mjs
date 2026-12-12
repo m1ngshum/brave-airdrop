@@ -3,11 +3,12 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {runInNewContext} from "node:vm";
 
-function loadWorker(onRequest) {
+function loadWorker(onRequest, executeScript, timers = {setTimeout, clearTimeout}) {
   const listeners = {};
   const toolbar = {};
   const event = {addListener() {}};
   const chrome = {
+    scripting: {executeScript},
     contextMenus: {onClicked: {addListener(fn) { listeners.click = fn; }}},
     action: {
       onClicked: event,
@@ -28,7 +29,7 @@ function loadWorker(onRequest) {
     }
   };
   runInNewContext(readFileSync("dist/background.js", "utf8"),
-    {chrome, crypto, URL, TextEncoder, setTimeout, clearTimeout});
+    {chrome, crypto, URL, TextEncoder, ...timers});
   return {...listeners, toolbar};
 }
 
@@ -52,6 +53,172 @@ test("selection actions share the chosen content and attribute frames correctly"
     ["selectionWithSource", {text: selectionText, url: frameUrl}],
     ["text", {text: selectionText}]
   ]);
+});
+
+function selectionWorker(executeScript, timers) {
+  const requests = [];
+  const worker = loadWorker((request, reply) => {
+    requests.push({kind: request.kind, ...request.payload});
+    reply({version: 1, requestId: request.requestId, status: "cancelled"});
+  }, executeScript, timers);
+  return {...worker, requests};
+}
+
+// Chrome serializes the injected function without its worker closure.
+function readSelection({func, args}, href, document) {
+  return runInNewContext(`(${func})(...args)`, {
+    args, crypto, TextEncoder, location: {href}, document
+  });
+}
+
+test("selection actions restore only the clicked frame's matching line breaks", async () => {
+  const pageUrl = "https://example.com/article";
+  const frameUrl = "https://example.com/embed";
+  const calls = [];
+  let live = "AirDrop 0.2.0\n许可 🐱";
+  const {click, requests} = selectionWorker(async injection => {
+    const {target, world} = injection;
+    assert.doesNotMatch(JSON.stringify(injection.args), /example\.com|AirDrop|许可/);
+    calls.push([target.tabId, [...target.frameIds], world]);
+    const frameId = target.frameIds[0];
+    const result = await readSelection(injection, frameId ? frameUrl : pageUrl, {getSelection: () => live});
+    return [{frameId, result}];
+  });
+  const info = {menuItemId: "selectionWithSource", pageUrl, selectionText: "AirDrop 0.2.0 许可 🐱"};
+  await click(info, {id: 7});
+  await click({...info, frameId: 3, frameUrl}, {id: 7});
+  live = "a\r\nb\tc\u2028d\u2029e";
+  await click({...info, menuItemId: "selection", selectionText: "a  b c d e"}, {id: 7});
+  assert.deepEqual(requests, [
+    {kind: "selectionWithSource", text: "AirDrop 0.2.0\n许可 🐱", url: pageUrl},
+    {kind: "selectionWithSource", text: "AirDrop 0.2.0\n许可 🐱", url: frameUrl},
+    {kind: "text", text: live}
+  ]);
+  assert.deepEqual(calls, [[7, [0], "ISOLATED"], [7, [3], "ISOLATED"], [7, [0], "ISOLATED"]]);
+});
+
+test("unavailable or mismatched selections keep Brave's original text and frame URL", async () => {
+  const frameUrl = "https://example.org/embed";
+  const info = {menuItemId: "selectionWithSource", frameId: 4, frameUrl, selectionText: "one two"};
+  const returned = [];
+  const cases = [
+    () => { throw Error("access denied"); },
+    injection => readSelection(injection, frameUrl, {getSelection: () => "one\nsix"}),
+    injection => readSelection(injection, frameUrl + "/new", {getSelection: () => "one\ntwo"}),
+    () => [{frameId: 0, result: "one\ntwo"}],
+    () => [{frameId: 4, result: " one\ntwo "}]
+  ];
+  let calls = 0;
+  const {click, requests} = selectionWorker(async injection => {
+    const result = await cases[calls++](injection);
+    if (Array.isArray(result)) return result;
+    returned.push(result);
+    return [{frameId: 4, result}];
+  });
+  for (let i = 0; i < cases.length; i++) await click(info, {id: 7});
+  assert.equal(calls, cases.length);
+  assert.deepEqual(returned, [null, null]);
+  assert.deepEqual(requests, cases.map(() => ({kind: info.menuItemId, text: info.selectionText, url: frameUrl})));
+});
+
+test("skip the selection read if focus moved into an editable element", async () => {
+  const pageUrl = "https://example.com/";
+  const info = {menuItemId: "selection", pageUrl, editable: false, selectionText: "one two"};
+  const tags = ["input", "textarea", "div"];
+  const reads = [];
+  const returned = [];
+  const {click, requests} = selectionWorker(async injection => {
+    const tag = tags[returned.length];
+    const result = await readSelection(injection, pageUrl, {
+      activeElement: {
+        matches: selector => selector.split(/,\s*/).includes(tag),
+        isContentEditable: tag === "div"
+      },
+      getSelection() { reads.push(tag); return "one\ntwo"; }
+    });
+    returned.push(result);
+    return [{frameId: 0, result}];
+  });
+  for (let i = 0; i < tags.length; i++) await click(info, {id: 7});
+  assert.deepEqual(reads, []);
+  assert.deepEqual(returned, tags.map(() => null));
+  assert.deepEqual(requests.map(r => r.text), tags.map(() => info.selectionText));
+});
+
+test("skip page reads for other actions, editable selections and invalid sources", async () => {
+  const pageUrl = "https://example.com/";
+  const info = {menuItemId: "selectionWithSource", pageUrl, selectionText: "one two"};
+  let calls = 0;
+  const {click, requests} = selectionWorker(() => { calls++; });
+  await click({...info, menuItemId: "page"}, {id: 7});
+  await click({...info, menuItemId: "link", linkUrl: pageUrl}, {id: 7});
+  await click({...info, editable: true}, {id: 7});
+  await click({...info, frameUrl: "https://example.org/embed"}, {id: 7});
+  await click({...info, pageUrl: "https://user:pass@example.com/"}, {id: 7});
+  await click({...info, frameId: 3}, {id: 7});
+  await click({...info, selectionText: "a ".repeat(8193)}, {id: 7});
+  assert.deepEqual(requests.map(r => r.kind), ["url", "url", "selectionWithSource", "selectionWithSource"]);
+  assert.equal(requests.at(-1).url, "https://example.org/embed");
+  assert.equal(calls, 0);
+});
+
+test("restored UTF-8 must fit the 16 KiB limit including the source", async () => {
+  const pageUrl = "https://example.com/";
+  const selectionText = "a ".repeat(4096);
+  const live = "a\u2028".repeat(4096);
+  const {click, requests} = selectionWorker(async () => [{frameId: 0, result: live}]);
+  await click({menuItemId: "selection", pageUrl, selectionText}, {id: 7});
+  await click({menuItemId: "selectionWithSource", pageUrl, selectionText}, {id: 7});
+  assert.deepEqual(requests.map(r => r.text), [live, selectionText]);
+});
+
+test("a stalled lookup falls back once and ignores the late result", async () => {
+  const info = {menuItemId: "selection", pageUrl: "https://example.com/", selectionText: "one two"};
+  const started = Promise.withResolvers();
+  const lookup = Promise.withResolvers();
+  const timers = new Map();
+  const {click, requests} = selectionWorker(() => { started.resolve(); return lookup.promise; }, {
+    setTimeout(fn, ms) { timers.set(ms, fn); return ms; },
+    clearTimeout(ms) { timers.delete(ms); }
+  });
+  const first = click(info, {id: 7});
+  await started.promise;
+  const [delay, expire] = [...timers][0];
+  assert.ok(delay > 0 && delay <= 3000);
+  expire();
+  await first;
+  await click({...info, selectionText: "retry"}, {id: 7});
+  lookup.resolve([{frameId: 0, result: "one\ntwo"}]);
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual(requests.map(r => r.text), ["one two", "retry"]);
+  assert.equal(timers.size, 0);
+});
+
+test("selection lookup holds the busy state through cancellation and retry", async () => {
+  const pageUrl = "https://example.com/";
+  const info = {menuItemId: "selection", pageUrl, selectionText: "one two"};
+  const results = [];
+  let calls = 0;
+  const started = Promise.withResolvers();
+  const pending = Promise.withResolvers();
+  const {click, check, toolbar, requests} = selectionWorker(() => {
+    calls++;
+    started.resolve();
+    return pending.promise;
+  });
+  const first = click(info, {id: 7});
+  click(info, {id: 7});
+  check("check-setup", {url: "chrome-extension://example/setup.html"}, status => results.push(status));
+  await started.promise;
+  assert.equal(calls, 1);
+  assert.deepEqual(requests, []);
+  assert.deepEqual(results, ["busy"]);
+  assert.equal(toolbar.badge, "!");
+  pending.resolve([{frameId: 0, result: "one\ntwo"}]);
+  await first;
+  assert.equal(toolbar.badge, "");
+  await click(info, {id: 7});
+  assert.deepEqual(requests.map(r => r.text), ["one\ntwo", "one\ntwo"]);
 });
 
 test("setup distinguishes older helpers and ignores unrelated ping replies", () => {

@@ -22,6 +22,11 @@ and Node.js 26 LTS. Apple Silicon is the initial target.
    the recipient in the macOS interface. If the badge shows **!**, hover over
    the toolbar icon to see the error.
 
+To upgrade from 0.2.0, rebuild in the same directory and reload the unpacked
+extension in `brave://extensions`. Review the new `scripting` permission and
+confirm the extension shows 0.2.1. Keep the existing 0.2.0 helper if the
+extension ID is unchanged.
+
 To check the helper, right-click the toolbar icon, choose **Check AirDrop
 setup**, then click the check button. The setup page shows the install command
 for this browser's extension ID and includes help if your iPhone is missing
@@ -37,6 +42,12 @@ a frame, the source is the frame URL. The combined contents are limited to
 16 KiB. This action needs the 0.2.0 helper, so uninstall and reinstall the
 helper when updating from 0.1.0. The setup check flags a connected helper
 that cannot confirm support for sharing with source.
+
+Brave can replace line breaks and tabs with spaces in its context menu.
+When you choose either selection action, 0.2.1 tries to restore those
+characters from the matching selection in the clicked frame. Editable
+fields, restricted frames and pages without Web Crypto use Brave's menu
+text, so some formatting may be lost.
 
 To uninstall, close any picker, run `scripts/uninstall-local.sh`, and remove the
 extension in Brave. To change the ID or update the local helper, uninstall and

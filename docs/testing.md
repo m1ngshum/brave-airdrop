@@ -97,7 +97,18 @@ both the LF and space variants byte for byte when given each as input.
   picker. Cancel the first picker, retry setup and reopen the picker.
 - Confirm the iPhone receives the page URL, the clicked link target and the
   exact plain selection in separate transfers using synthetic content.
-- After a fix, repeat the multiline test above. Verify the iPhone receives
-  one UTF-8 file containing the exact selection, two LF bytes and the page
-  URL. Repeat inside an HTTPS frame and check for the frame URL. If the
-  iPhone is missing, open Apple's instructions from the setup page.
+
+## 0.2.1 checks
+
+The worker tests simulate the menu event and run the injected function in
+an isolated JavaScript context. They cover both selection actions, frame
+targeting, changed text, denied access, timeouts, busy feedback, cancellation
+and the UTF-8 limit. They do not establish device receipt.
+
+On a verified 0.2.1 build, repeat the outstanding shortcut, picker and
+receipt checks above. Repeat the multiline `<pre>` test with both selection
+actions on an HTTPS page and inside a same-origin HTTPS frame. Verify the
+iPhone receives the exact multiline Unicode text. With source, expect one
+UTF-8 file containing the selection, two LF bytes and the page or frame URL.
+For a frame that denies access, expect Brave's menu text with the frame URL.
+If the iPhone is missing, open Apple's instructions from the setup page.

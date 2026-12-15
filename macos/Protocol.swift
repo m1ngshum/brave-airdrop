@@ -28,6 +28,9 @@ struct Request {
         case "url":
             guard payload.count == 1, let value = payload["url"] else { throw InvalidRequest.invalid }
             item = try Self.validatedURL(value)
+        case "png":
+            guard payload.count == 1, let base64 = payload["base64"] else { throw InvalidRequest.invalid }
+            item = try PNG(base64: base64)
         case "text":
             guard payload.count == 1, let value = payload["text"], !value.isEmpty,
                   value.utf8.count <= 16384 else { throw InvalidRequest.invalid }
@@ -79,7 +82,7 @@ func readFrame(from handle: FileHandle) throws -> Data {
 @discardableResult
 func respond(_ status: String, id: String?, code: String? = nil) -> Bool {
     var reply: [String: Any] = ["version": 1, "requestId": id as Any? ?? NSNull(), "status": status]
-    if status == "ready" { reply["capabilities"] = ["selectionWithSource"] }
+    if status == "ready" { reply["capabilities"] = ["selectionWithSource", "png"] }
     if let code { reply["error"] = ["code": code] }
     do {
         let data = try JSONSerialization.data(withJSONObject: reply)
@@ -92,13 +95,21 @@ func respond(_ status: String, id: String?, code: String? = nil) -> Bool {
 }
 
 func stageSelection(_ text: String, in parent: URL = FileManager.default.temporaryDirectory) throws -> URL {
+    try stageFile(Data(text.utf8), named: "AirDrop Selection.txt", in: parent)
+}
+
+func stageImage(_ image: PNG, in parent: URL = FileManager.default.temporaryDirectory) throws -> URL {
+    try stageFile(image.data, named: "AirDrop Image.png", in: parent)
+}
+
+private func stageFile(_ data: Data, named name: String, in parent: URL) throws -> URL {
     let directory = parent.appendingPathComponent("brave-airdrop-" + UUID().uuidString, isDirectory: true)
     let files = FileManager.default
     try files.createDirectory(at: directory, withIntermediateDirectories: false,
                               attributes: [.posixPermissions: 0o700])
-    let file = directory.appendingPathComponent("AirDrop Selection.txt")
+    let file = directory.appendingPathComponent(name)
     do {
-        try Data(text.utf8).write(to: file, options: .withoutOverwriting)
+        try data.write(to: file, options: .withoutOverwriting)
         try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
         return file
     } catch {

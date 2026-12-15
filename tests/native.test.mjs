@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {randomUUID} from "node:crypto";
-import {readFileSync, statSync} from "node:fs";
+import {mkdirSync, readdirSync, readFileSync, statSync} from "node:fs";
 import {homedir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
+import {deflateSync} from "node:zlib";
+import {chunk, png} from "./png.mjs";
 
 const host = join(homedir(), "Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts/app.braveairdrop.host");
 const origin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/";
@@ -38,7 +40,7 @@ test("installer restricts the executable and manifest to the installing user", (
 });
 
 test("registered caller gets a correlated ping; other origins are rejected", () => {
-  assert.deepEqual(invoke(frame(ping)), {version: 1, requestId, status: "ready", capabilities: ["selectionWithSource"]});
+  assert.deepEqual(invoke(frame(ping)), {version: 1, requestId, status: "ready", capabilities: ["selectionWithSource", "png"]});
   assert.equal(invoke(frame(ping), origin.replace("abcd", "aaaa")).error.code, "UNAUTHORIZED");
 });
 
@@ -85,5 +87,55 @@ test("selection with source rejects invalid or oversized payloads before AppKit"
     assert.deepEqual(invoke(frame({...share, payload})), {
       version: 1, requestId, status: "error", error: {code: "INVALID_REQUEST"}
     });
+  }
+});
+
+// All image requests run through the fixture, never the installed AirDrop service.
+function simulate(payload, outcome) {
+  const parent = join(homedir(), "image-fixture");
+  mkdirSync(parent, {recursive: true});
+  const input = frame({...request, kind: "png", payload});
+  assert.ok(input.length - 4 <= 131072);
+  const result = spawnSync(join(homedir(), "image-test"), [parent, outcome], {input, timeout: 5000});
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr.toString());
+  assert.deepEqual(readdirSync(parent), []);
+  if (outcome === "disconnect") {
+    assert.equal(result.stdout.length, 0);
+    return;
+  }
+  assert.equal(result.stdout.readUInt32LE(), result.stdout.length - 4);
+  return JSON.parse(result.stdout.subarray(4));
+}
+
+test("private PNG staging cleans up after success, cancellation, failure and stdin EOF", () => {
+  for (const status of ["shared", "cancelled", "error", "disconnect"]) {
+    const reply = simulate({base64: png().toString("base64")}, status);
+    if (status !== "disconnect") {
+      assert.equal(reply.requestId, requestId);
+      assert.equal(reply.status, status);
+      if (status === "error") assert.equal(reply.error.code, "SHARE_FAILED");
+    }
+  }
+  const rgb = png({width: 1024, height: 1024, color: 2, raw: Buffer.alloc(3073 * 1024)});
+  assert.equal(simulate({base64: rgb.toString("base64")}, "shared").status, "shared");
+});
+
+test("helper independently rejects unsupported PNGs, malformed bytes and extra fields", () => {
+  const corrupt = png();
+  corrupt[29] ^= 1;
+  const oversized = png({width: 262, height: 104, color: 2,
+    compressed: deflateSync(Buffer.alloc(787 * 104), {level: 0})});
+  assert.ok(oversized.length > 81920);
+  const base64 = png().toString("base64");
+  for (const payload of [
+    {base64, path: "/tmp/example"}, {url: "https://example.org/test.png"}, {base64: "!!"},
+    ...[corrupt, oversized, png().subarray(0, -1), png({width: 1025}), png({height: 0}),
+        png({extra: chunk("tEXt")}), png({interlace: 1}), png({color: 3}),
+        png({raw: Buffer.alloc(4)}), png({raw: Buffer.alloc(6)}), png({raw: Buffer.alloc(5, 5)}),
+        png({compressed: Buffer.concat([deflateSync(Buffer.alloc(5)), Buffer.of(0)])})]
+      .map(bytes => ({base64: bytes.toString("base64")}))
+  ]) {
+    assert.equal(simulate(payload, "reject").error.code, "INVALID_REQUEST");
   }
 });

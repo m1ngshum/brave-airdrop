@@ -40,7 +40,7 @@ byte-for-byte Unicode, newline, and emoji preservation and private permissions.
 
 Still pending: a clean-profile install, Brave
 restart, simultaneous requests, missing-helper and unavailable-AirDrop
-feedback, and a macOS 14 run. Images and downloaded files are deferred.
+feedback, and a macOS 14 run. Image checks are listed below.
 
 ## 0.2.0 checks
 
@@ -112,3 +112,23 @@ iPhone receives the exact multiline Unicode text. With source, expect one
 UTF-8 file containing the selection, two LF bytes and the page or frame URL.
 For a frame that denies access, expect Brave's menu text with the frame URL.
 If the iPhone is missing, open Apple's instructions from the setup page.
+
+## PNG sharing
+
+`npm test` uses synthetic PNGs, mocked worker fetches and a Swift fixture
+that invokes the real delegate callbacks with a dummy sharing service.
+It checks bytes, file modes and directory removal after success, failure,
+cancellation and stdin EOF. No recipient or live download is involved.
+
+Still required before acceptance on the integrated build:
+
+1. Check setup with an older helper and then the matching helper. Use a
+   controlled public HTTPS page with a supported same-origin test PNG.
+   Verify the menu in Brave, one anonymous request without a referrer,
+   no redirect follow-up, and no image bytes or URLs in application logs.
+2. Cancel, retry and send. Confirm the iPhone opens the expected image.
+   Inspect temporary cleanup on completion, cancellation, failure and
+   browser disconnect. Repeat page, link and selection sharing.
+3. Try private tabs, frames, cross-origin images, inaccessible URLs,
+   redirects, JPEG, metadata-bearing PNG and oversized PNG. Expect
+   feedback without an AirDrop picker or fallback share.

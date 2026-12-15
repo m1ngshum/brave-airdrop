@@ -1,3 +1,5 @@
+import {maxImageBytes, validateImage} from "./image-validation.js";
+
 const host = "app.braveairdrop.host";
 let busy = false;
 
@@ -94,6 +96,71 @@ async function share(kind: "url" | "text" | "selectionWithSource", value?: strin
       payload.text = text;
     }
   }
+  sendShare(kind, payload);
+}
+
+async function shareImage(info: chrome.contextMenus.OnClickData) {
+  if (busy) {
+    feedback("AirDrop: wait for the current request to finish");
+    return;
+  }
+  let url: URL;
+  try {
+    if (info.frameId || (info.frameUrl && (info.frameId !== 0 || info.frameUrl !== info.pageUrl)) ||
+        !info.pageUrl || !info.srcUrl || info.srcUrl.length > 8192) throw Error();
+    const page = new URL(info.pageUrl);
+    url = new URL(info.srcUrl);
+    const host = url.hostname;
+    if (page.protocol !== "https:" || page.username || page.password || url.protocol !== "https:" ||
+        url.origin !== page.origin || url.username || url.password || url.port ||
+        url.href !== info.srcUrl || /[?#]/.test(url.href) || !host.includes(".") ||
+        /(?:\.\d+|\.local|\.localhost|\.internal|\.)$/.test(host)) throw Error();
+  } catch {
+    feedback("AirDrop: choose a direct public PNG on this HTTPS page's own site");
+    return;
+  }
+
+  busy = true;
+  clearFeedback();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetch(url.href, {
+      credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+      cache: "no-store", signal: controller.signal
+    });
+    const type = response.headers.get("Content-Type")?.trim().toLowerCase();
+    const length = response.headers.get("Content-Length");
+    if (response.status !== 200 || response.redirected || response.url !== url.href || !response.body ||
+        type !== "image/png" || (length !== null && (!/^\d+$/.test(length) || Number(length) > maxImageBytes))) {
+      throw Error();
+    }
+
+    const reader = response.body.getReader();
+    const buffer = new Uint8Array(maxImageBytes);
+    let size = 0;
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (value.length > maxImageBytes - size) throw Error();
+      buffer.set(value, size);
+      size += value.length;
+    }
+    const bytes = await validateImage(type, buffer.subarray(0, size));
+    if (!bytes || controller.signal.aborted) throw Error();
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    sendShare("png", {base64: btoa(binary)});
+  } catch {
+    busy = false;
+    feedback("AirDrop: image unavailable or unsupported. Use a simple PNG up to 80 KiB and 1024 × 1024");
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
+}
+
+function sendShare(kind: "url" | "text" | "selectionWithSource" | "png", payload: SharePayload | {base64: string}) {
   const requestId = crypto.randomUUID();
   let port: chrome.runtime.Port;
   try {
@@ -121,7 +188,7 @@ async function share(kind: "url" | "text" | "selectionWithSource", value?: strin
   });
   const errors: Record<string, string> = {
     AIRDROP_UNAVAILABLE: "AirDrop is unavailable for this item",
-    INVALID_REQUEST: kind === "selectionWithSource"
+    INVALID_REQUEST: kind === "selectionWithSource" || kind === "png"
       ? "The helper rejected this share. Install the matching helper version and retry"
       : "The helper rejected this content",
     BUSY: "Another AirDrop picker is open",
@@ -180,7 +247,7 @@ function checkSetup(sendResponse: (status: string) => void) {
     if (response.version === 1 && response.requestId === requestId && response.status === "ready") {
       const capabilities = response.capabilities;
       const supportsSource = Array.isArray(capabilities) && capabilities.includes("selectionWithSource");
-      finish(supportsSource ? "ready" : "legacy");
+      finish(!supportsSource ? "legacy" : capabilities.includes("png") ? "ready" : "no-png");
     }
   });
   try {
@@ -198,6 +265,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({id: "page", title: "Share via AirDrop", contexts: ["page"]});
+  chrome.contextMenus.create({id: "image", title: "AirDrop Public PNG (up to 80 KiB)", contexts: ["image"]});
   chrome.contextMenus.create({id: "link", title: "AirDrop Link", contexts: ["link"]});
   chrome.contextMenus.create({id: "selection", title: "AirDrop Selection", contexts: ["selection"]});
   chrome.contextMenus.create({id: "selectionWithSource", title: "AirDrop Selection with Source", contexts: ["selection"]});
@@ -207,6 +275,12 @@ chrome.action.onClicked.addListener(tab => share("url", tab.url));
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   switch (info.menuItemId) {
     case "page": share("url", info.pageUrl); break;
+    case "image":
+      if (tab?.incognito !== false) {
+        feedback("AirDrop: PNG sharing requires a regular tab");
+        return;
+      }
+      return shareImage(info);
     case "link": share("url", info.linkUrl); break;
     case "selection":
     case "selectionWithSource": {

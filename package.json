@@ -1,6 +1,7 @@
 {
   "name": "brave-airdrop",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "sh scripts/build-extension.sh",
     "test": "npm run build && sh tests/test.sh"

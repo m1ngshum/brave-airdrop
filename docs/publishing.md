@@ -17,7 +17,7 @@ Check the version in the archived manifest against the intended submission.
      mkdir -p .build
      staging=$(mktemp -d "$PWD/.build/store-zip.XXXXXX")
      trap 'rm -rf "$staging"' EXIT
-     (cd dist && zip -MM -X "$staging/airdrop-extension.zip" manifest.json background.js setup.html setup.js)
+     (cd dist && zip -MM -X "$staging/airdrop-extension.zip" manifest.json background.js image-validation.js setup.html setup.js)
      mv "$staging/airdrop-extension.zip" .build/airdrop-extension.zip
      (cd .build && shasum -a 256 airdrop-extension.zip > airdrop-extension.zip.sha256)
    )
@@ -55,10 +55,10 @@ Review the applicable signing agreement if a later release distributes binaries.
 For the [Chrome Web Store policies](https://developer.chrome.com/docs/webstore/program-policies/policies)
 and [developer agreement](https://developer.chrome.com/docs/webstore/program-policies/terms):
 
-- Describe one purpose: user-initiated sharing of a page, link, or text through
+- Describe one purpose: user-initiated sharing of pages, links, text and small PNGs through
   the macOS AirDrop feature. Disclose the separate macOS helper and system
   requirements prominently before installation; do not download or install it
-  automatically. Include permissions, data use, the temporary text-file fallback,
+  automatically. Include permissions, data use, the image request, temporary files,
   and the public privacy-policy URL in the store submission.
 - Provide the exact helper source revision, installation and removal steps, and
   a test procedure. Check the store ID with the packaged extension in Brave on

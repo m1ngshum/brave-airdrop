@@ -5,15 +5,15 @@ arrived on an iPhone. When macOS rejects plain text, the helper shares the
 selection as a UTF-8 `.txt` file. Store packaging and clean-machine validation
 remain pending.
 
-The extension is designed to send the current page, a clicked link, or
-selected text to a recipient chosen in macOS AirDrop. The extension requires a
-separately installed macOS helper. It sends no content to a project server and
+The extension is designed to send the current page, a clicked link,
+a small public PNG or selected text to a recipient chosen in macOS AirDrop.
+The extension requires a separately installed macOS helper. It sends no content to a project server and
 uses no analytics. See the [privacy policy](privacy.md).
 
 | Permission | Purpose |
 | --- | --- |
-| `activeTab` | Read the current URL on invocation and grant temporary access for a selection action. |
-| `contextMenus` | Offer sharing actions on the page, links and selected text. |
+| `activeTab` | Read the current URL on invocation and grant temporary access for a selection or same-origin image action. |
+| `contextMenus` | Offer sharing actions on the page, links, images and selected text. |
 | `nativeMessaging` | Send the item and receive status from the locally installed helper. |
 | `scripting` | Check the live selection in the clicked frame only on a selection action to restore line breaks and tabs. |
 
@@ -44,7 +44,8 @@ uses no analytics. See the [privacy policy](privacy.md).
    with Source** and confirm the received file includes a multiline
    selection, a blank line and the source URL. See the
    [device checks](testing.md#021-checks).
-5. Close any open picker and run `scripts/uninstall-local.sh`. Remove the
+5. Run the [PNG checks](testing.md#png-sharing) on the development build.
+6. Close any open picker and run `scripts/uninstall-local.sh`. Remove the
    extension in Brave.
 
 ## Submission checklist

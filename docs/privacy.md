@@ -1,10 +1,23 @@
 # Privacy
 
-When you explicitly choose a sharing action, the extension reads the current
+When you explicitly share a page, link or selection, the extension reads the current
 page URL, clicked link URL or selected text and passes it to a local macOS
 helper. The helper gives it to Apple's AirDrop service so you can choose a
 recipient. The recipient you select receives the item through AirDrop. Shared
 URLs and text can contain private information, including query parameters.
+
+**AirDrop Public PNG** makes one new request to the selected image’s
+HTTPS address, even if you later cancel the picker. The site can see your
+IP address, the requested path and browser request headers. The extension
+omits credentials and the referrer, bypasses the HTTP cache and rejects
+redirects. A path can still contain a secret, a site may be private to your
+network, and the returned image can differ from the one on screen. Choose
+only public images you trust.
+
+For a supported image, the helper receives the PNG bytes without the URL
+and creates a private temporary file. It removes the staging directory on
+success, cancellation, failure or orderly browser disconnect. A crash or
+forced termination can leave the file behind.
 
 Brave may replace line breaks and tabs with spaces in the context menu.
 The extension uses temporary tab access to check the selected text in the

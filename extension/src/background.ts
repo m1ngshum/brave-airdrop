@@ -233,6 +233,13 @@ type PendingPreview = ({original: URL} | {selection: TabSelection}) & {
 };
 let pendingPreview: PendingPreview | undefined;
 let previewTimeout: ReturnType<typeof setTimeout> | undefined;
+let previewSequence = 0;
+
+// Order previews by invocation, even while a tab query or permission check is pending.
+function beginPreview() {
+  discardPreview();
+  return ++previewSequence;
+}
 
 function discardPreview(notify = true) {
   const port = pendingPreview?.port;
@@ -252,6 +259,7 @@ function sendPreviewStatus(port: chrome.runtime.Port, reply: object) {
 function openPreview(value: string | undefined, windowId: number) {
   const original = validateURL(value);
   if (!original) return;
+  beginPreview();
   startPreview({original, tab: chrome.tabs.create({url: previewPage, windowId}),
     expiresAt: Date.now() + previewDuration});
 }
@@ -261,8 +269,10 @@ async function openSelectedTabs(tab?: chrome.tabs.Tab) {
     feedback("AirDrop: select tabs in a regular window");
     return;
   }
+  const sequence = beginPreview();
   try {
     const tabs = await highlighted(tab.windowId);
+    if (sequence !== previewSequence) return;
     const ids = tabs.map(t => t.id!);
     if (!ids.includes(tab.id) || ids.length < 2 || ids.length > 20) {
       feedback("AirDrop: select 2–20 tabs together in this window");
@@ -270,6 +280,7 @@ async function openSelectedTabs(tab?: chrome.tabs.Tab) {
     }
     const needsAccess = tabs.some(t => t.url === undefined || t.title === undefined) &&
       !await chrome.permissions.contains({permissions: ["tabs"]});
+    if (sequence !== previewSequence) return;
     if (!busy) clearFeedback();
     // Opening a new tab in the source window would clear the selection.
     startPreview({
@@ -279,12 +290,11 @@ async function openSelectedTabs(tab?: chrome.tabs.Tab) {
       expiresAt: Date.now() + previewDuration
     });
   } catch {
-    feedback("AirDrop: cannot read selected tabs");
+    if (sequence === previewSequence) feedback("AirDrop: cannot read selected tabs");
   }
 }
 
 function startPreview(preview: PendingPreview) {
-  discardPreview();
   pendingPreview = preview;
   void preview.tab.then(tab => {
     if (tab?.id === undefined) throw Error();

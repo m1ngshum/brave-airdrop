@@ -22,6 +22,7 @@ const chrome = globalThis.chrome = {
   contextMenus: {onClicked: event(), create(item) { menus.push(item); }},
   tabs: {
     onRemoved: event(),
+    async create() { return tab(90); },
     async query(filter) {
       queries.push(filter);
       return selection;
@@ -144,6 +145,42 @@ test("a changed selection during the prompt cannot substitute other tabs", async
   assert.match(page.nodes["#status"].textContent, /expired/);
   await page.send("tabs-share");
   assert.equal(sent.length, before);
+});
+
+test("a delayed tab query cannot replace a newer clean-link preview", async () => {
+  const before = windows.length;
+  const query = Promise.withResolvers();
+  const older = open(query.promise);
+  await chrome.contextMenus.onClicked.emit({menuItemId: "clean-link", linkUrl: tab(3).url}, tab(3));
+  const clean = await preview(90);
+  query.resolve([tab(1), tab(2)]);
+  await older;
+  assert.equal(windows.length, before);
+  assert.equal(clean.nodes["#url"].textContent, tab(3).url);
+  await clean.click("cancel");
+});
+
+test("late permission results and errors cannot affect a newer tab preview", async t => {
+  for (const fail of [false, true]) {
+    const check = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    t.mock.method(chrome.permissions, "contains", () => {
+      started.resolve();
+      return check.promise;
+    }, {times: 1});
+    const older = open([tab(1), tab(2, {title: undefined})]);
+    await started.promise;
+    await open([tab(1), tab(3)]);
+    const current = await preview();
+    const count = windows.length;
+    if (fail) check.reject(Error());
+    else check.resolve(false);
+    await older;
+    assert.equal(windows.length, count);
+    assert.equal(badge, "");
+    assert.equal(current.nodes["#entries"].children.length, 2);
+    await current.click("cancel");
+  }
 });
 
 test("preview preserves order and filters scope, explains skips, removes and sends once", async () => {

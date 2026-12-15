@@ -155,13 +155,17 @@ Pending checks on the integrated build in Brave and on iPhone:
 
 1. Check setup and doctor with the previous PNG helper and the matching
    helper. Confirm only the latter advertises selected tabs.
-2. Select several synthetic pages in one regular window, including an
-   internal page. Leave other tabs unselected and another window open.
+2. Select several synthetic pages in one regular window, including a
+   browser-internal page such as `brave://settings`. Leave other tabs
+   unselected and another window open.
    Right-click the toolbar icon and choose **Preview Selected Tabs**.
    Deny access and verify one-click and shortcut sharing still work.
    Confirm a private window cannot start a batch.
 3. Repeat and grant access. Verify selection survives opening the popup,
    the list follows tab order, and skips show reasons without page data.
+   Expect the browser-internal page to be skipped and private windows to
+   be excluded. Regular HTTP(S) intranet URLs can contain sensitive details
+   and remain eligible. Verify the feature makes no requests to those sites.
    Change the selection during a fresh permission prompt and expect expiry.
    Check that preview addresses and application logs omit titles and URLs.
 4. Remove an entry, cancel and retry. Check picker cancellation, busy

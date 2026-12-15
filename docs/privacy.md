@@ -13,6 +13,10 @@ as access to browsing history. It can expose titles and URLs across windows
 and future sessions, even after cancellation. The extension does not query
 history or monitor browsing. Remove the extension to clear its permissions.
 
+Private windows are excluded. Browser-internal pages such as `brave://settings`
+are skipped. HTTP(S) intranet links in regular windows can still appear.
+Review them for sensitive titles, hostnames, paths and parameters.
+
 The two-minute preview holds a snapshot in memory. It shows skipped tab
 positions and reasons without copying their titles or addresses into the
 list. No pages are fetched. Only confirmation sends the remaining titles

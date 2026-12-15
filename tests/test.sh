@@ -30,6 +30,18 @@ test ! -e "$brave"
 test ! -e "$brave.json"
 scripts/uninstall-local.sh
 scripts/install-local.sh "$id"
+# Simulate a 0.2.x helper in this disposable home before removing it.
+cat >"$brave" <<'JS'
+#!/usr/bin/env node
+const {requestId} = JSON.parse(require("node:fs").readFileSync(0).subarray(4));
+const body = Buffer.from(JSON.stringify({version: 1, requestId, status: "ready", capabilities: ["selectionWithSource"]}));
+const header = Buffer.alloc(4);
+header.writeUInt32LE(body.length);
+process.stdout.write(Buffer.concat([header, body]));
+JS
+scripts/doctor.sh >"$fixture/older.log" 2>"$fixture/older.warn"
+grep -F 'Native protocol ready' "$fixture/older.log"
+grep -F 'Update the helper to share PNG images.' "$fixture/older.warn"
 rm "$brave"
 scripts/uninstall-local.sh
 test ! -e "$brave.json"

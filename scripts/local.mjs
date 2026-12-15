@@ -121,6 +121,9 @@ try {
     } else if (!response.capabilities.includes("png")) {
       console.warn("The helper supports selections with source. Update the helper to share PNG images.");
     }
+    if (!Array.isArray(response.capabilities) || !response.capabilities.includes("tabs")) {
+      console.warn("Update the helper to share selected tabs.");
+    }
     console.log("Native protocol ready for extension " + origin.slice(19, -1) + ". Compare with brave://extensions.");
   } else {
     throw Error("Unknown command.");

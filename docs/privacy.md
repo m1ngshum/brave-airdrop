@@ -6,6 +6,22 @@ helper. The helper gives it to Apple's AirDrop service so you can choose a
 recipient. The recipient you select receives the item through AirDrop. Shared
 URLs and text can contain private information, including query parameters.
 
+**Preview Selected Tabs** queries only highlighted tabs in the invoking
+regular window. When titles or addresses are unavailable, **Allow tab
+access** requests the optional `tabs` permission. Brave may describe this
+as access to browsing history. It can expose titles and URLs across windows
+and future sessions, even after cancellation. The extension does not query
+history or monitor browsing. Remove the extension to clear its permissions.
+
+The two-minute preview holds a snapshot in memory. It shows skipped tab
+positions and reasons without copying their titles or addresses into the
+list. No pages are fetched. Only confirmation sends the remaining titles
+and full addresses to the local helper. They can contain private details
+or access tokens. The helper writes one private temporary HTML file and
+removes its directory on completion, cancellation, failure or orderly
+disconnect. A forced exit can leave it behind. The recipient keeps a copy
+and following links contacts the sites.
+
 **AirDrop Public PNG** makes one new request to the selected image’s
 HTTPS address, even if you later cancel the picker. The site can see your
 IP address, the requested path and browser request headers. The extension

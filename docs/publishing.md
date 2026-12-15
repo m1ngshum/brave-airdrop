@@ -1,6 +1,6 @@
 # Publishing plan
 
-This development build includes clean-link previews and PNG sharing. The manifest
+This development build includes clean-link previews, selected tabs and PNG sharing. The manifest
 still uses version 0.2.1. For the existing 0.1.0 draft, use the
 [0.1.0 packaging instructions and source](https://github.com/m1ngshum/brave-airdrop/blob/3222a96fda7a6bed1c575166a27498ba84cac9b8/docs/publishing.md).
 Check the version in the archived manifest against the intended submission.
@@ -18,7 +18,7 @@ Check the version in the archived manifest against the intended submission.
      mkdir -p .build
      staging=$(mktemp -d "$PWD/.build/store-zip.XXXXXX")
      trap 'rm -rf "$staging"' EXIT
-     (cd dist && zip -MM -X "$staging/airdrop-extension.zip" manifest.json background.js image-validation.js setup.html setup.js clean-link.js preview.html preview.js)
+     (cd dist && zip -MM -X "$staging/airdrop-extension.zip" manifest.json background.js image-validation.js setup.html setup.js selected-tabs.js clean-link.js preview.html preview.js)
      mv "$staging/airdrop-extension.zip" .build/airdrop-extension.zip
      (cd .build && shasum -a 256 airdrop-extension.zip > airdrop-extension.zip.sha256)
    )
@@ -56,10 +56,10 @@ Review the applicable signing agreement if a later release distributes binaries.
 For the [Chrome Web Store policies](https://developer.chrome.com/docs/webstore/program-policies/policies)
 and [developer agreement](https://developer.chrome.com/docs/webstore/program-policies/terms):
 
-- Describe one purpose: user-initiated sharing of pages, links, text and small PNGs through
+- Describe one purpose: user-initiated sharing of pages, links, selected tabs, text and small PNGs through
   the macOS AirDrop feature. Disclose the separate macOS helper and system
   requirements prominently before installation; do not download or install it
-  automatically. Include permissions, data use, the image request, temporary files,
+  automatically. Include optional tab access, required permissions, data use, the image request, temporary files,
   and the public privacy-policy URL in the store submission.
 - Provide the exact helper source revision, installation and removal steps, and
   a test procedure. Check the store ID with the packaged extension in Brave on

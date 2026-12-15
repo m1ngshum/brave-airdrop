@@ -38,7 +38,9 @@ func run() throws {
 
     var stagedFile: URL?
     do {
-        if let image = item as? PNG {
+        if let list = item as? ReadingList {
+            stagedFile = try stageReadingList(list)
+        } else if let image = item as? PNG {
             stagedFile = try stageImage(image)
         } else if let selection = item as? SelectionWithSource {
             stagedFile = try stageSelection(selection.contents)

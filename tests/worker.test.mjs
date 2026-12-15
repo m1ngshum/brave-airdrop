@@ -1,3 +1,4 @@
+import {highlighted, readingList, fitsDocument} from "../dist/selected-tabs.js";
 import {cleanLink} from "../dist/clean-link.js";
 import {maxImageBytes, validateImage} from "../dist/image-validation.js";
 import assert from "node:assert/strict";
@@ -35,10 +36,11 @@ function loadWorker(onRequest, executeScript, timers = {setTimeout, clearTimeout
     }
   };
   const worker = readFileSync("dist/background.js", "utf8")
+    .replace('import { highlighted, readingList, fitsDocument } from "./selected-tabs.js";', "")
     .replace('import { cleanLink } from "./clean-link.js";', "")
     .replace('import { maxImageBytes, validateImage } from "./image-validation.js";', "");
   runInNewContext(worker, {
-    cleanLink, maxImageBytes, validateImage, chrome, crypto, URL, TextEncoder, Uint8Array, AbortController, btoa, ...timers
+    highlighted, readingList, fitsDocument, cleanLink, maxImageBytes, validateImage, chrome, crypto, URL, TextEncoder, Uint8Array, AbortController, btoa, ...timers
   });
   return {...listeners, toolbar, menus};
 }
@@ -246,7 +248,9 @@ test("setup distinguishes older helpers and ignores unrelated ping replies", () 
   run();
   capabilities = ["selectionWithSource", "png"];
   run();
-  assert.deepEqual(results, ["legacy", "no-png", "ready"]);
+  capabilities = ["selectionWithSource", "png", "tabs"];
+  run();
+  assert.deepEqual(results, ["legacy", "no-png", "no-tabs", "ready"]);
 });
 
 test("an accepted share blocks setup and a second share until cancellation", () => {
@@ -257,7 +261,7 @@ test("an accepted share blocks setup and a second share until cancellation", () 
     actions.push(action);
     const response = {version: 1, requestId};
     if (action === "ping") {
-      reply({...response, status: "ready", capabilities: ["selectionWithSource", "png"]});
+      reply({...response, status: "ready", capabilities: ["selectionWithSource", "png", "tabs"]});
       return;
     }
     reply({...response, status: "accepted"});

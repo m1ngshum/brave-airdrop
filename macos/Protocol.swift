@@ -6,6 +6,42 @@ struct SelectionWithSource {
     let contents: String
 }
 
+struct ReadingList {
+    let data: Data
+
+    init(_ entries: [[String: String]]) throws {
+        guard (1...20).contains(entries.count) else { throw InvalidRequest.invalid }
+        var total = 0
+        var html = """
+        <!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="referrer" content="no-referrer">
+        <title>Reading list</title>
+        <style>body{font:1rem/1.5 system-ui;overflow-wrap:anywhere}li{margin-bottom:1rem}</style>
+        <h1>Reading list</h1><ol>
+        """
+        for entry in entries {
+            guard entry.count == 2, let title = entry["title"], (1...512).contains(title.utf8.count),
+                  let url = entry["url"], url.utf8.allSatisfy({ (33...126).contains($0) })
+            else { throw InvalidRequest.invalid }
+            _ = try Request.validatedURL(url)
+            total += title.utf8.count + url.utf8.count
+            guard total <= 32768 else { throw InvalidRequest.invalid }
+            let link = Self.escape(url)
+            html += #"<li><bdi>\#(Self.escape(title))</bdi><br><a href="\#(link)">\#(link)</a></li>"#
+        }
+        data = Data((html + "</ol></html>").utf8)
+    }
+
+    private static func escape(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;", options: .literal)
+            .replacingOccurrences(of: "<", with: "&lt;", options: .literal)
+            .replacingOccurrences(of: ">", with: "&gt;", options: .literal)
+            .replacingOccurrences(of: "\"", with: "&quot;", options: .literal)
+            .replacingOccurrences(of: "'", with: "&#39;", options: .literal)
+    }
+}
+
 struct Request {
     let id: String
     let item: Any?
@@ -22,8 +58,14 @@ struct Request {
             return
         }
         guard action == "share", Set(json.keys) == ["version", "requestId", "action", "kind", "payload"],
-              let kind = json["kind"] as? String, let payload = json["payload"] as? [String: String]
-              else { throw InvalidRequest.invalid }
+              let kind = json["kind"] as? String else { throw InvalidRequest.invalid }
+        if kind == "tabs" {
+            guard let payload = json["payload"] as? [String: [[String: String]]],
+                  payload.count == 1, let entries = payload["entries"] else { throw InvalidRequest.invalid }
+            item = try ReadingList(entries)
+            return
+        }
+        guard let payload = json["payload"] as? [String: String] else { throw InvalidRequest.invalid }
         switch kind {
         case "url":
             guard payload.count == 1, let value = payload["url"] else { throw InvalidRequest.invalid }
@@ -46,7 +88,7 @@ struct Request {
         }
     }
 
-    private static func validatedURL(_ value: String) throws -> URL {
+    fileprivate static func validatedURL(_ value: String) throws -> URL {
         guard value.utf8.count <= 8192, !value.unicodeScalars.contains(where: {
             CharacterSet.whitespacesAndNewlines.contains($0) || CharacterSet.controlCharacters.contains($0)
         }), let url = URL(string: value, encodingInvalidCharacters: false),
@@ -82,7 +124,7 @@ func readFrame(from handle: FileHandle) throws -> Data {
 @discardableResult
 func respond(_ status: String, id: String?, code: String? = nil) -> Bool {
     var reply: [String: Any] = ["version": 1, "requestId": id as Any? ?? NSNull(), "status": status]
-    if status == "ready" { reply["capabilities"] = ["selectionWithSource", "png"] }
+    if status == "ready" { reply["capabilities"] = ["selectionWithSource", "png", "tabs"] }
     if let code { reply["error"] = ["code": code] }
     do {
         let data = try JSONSerialization.data(withJSONObject: reply)
@@ -100,6 +142,10 @@ func stageSelection(_ text: String, in parent: URL = FileManager.default.tempora
 
 func stageImage(_ image: PNG, in parent: URL = FileManager.default.temporaryDirectory) throws -> URL {
     try stageFile(image.data, named: "AirDrop Image.png", in: parent)
+}
+
+func stageReadingList(_ list: ReadingList, in parent: URL = FileManager.default.temporaryDirectory) throws -> URL {
+    try stageFile(list.data, named: "AirDrop Reading List.html", in: parent)
 }
 
 private func stageFile(_ data: Data, named name: String, in parent: URL) throws -> URL {

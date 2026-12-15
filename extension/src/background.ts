@@ -1,5 +1,6 @@
 import {cleanLink} from "./clean-link.js";
 import {maxImageBytes, validateImage} from "./image-validation.js";
+import {highlighted, readingList, fitsDocument, type Batch, type Entry} from "./selected-tabs.js";
 
 const host = "app.braveairdrop.host";
 let busy = false;
@@ -165,7 +166,8 @@ async function shareImage(info: chrome.contextMenus.OnClickData) {
   }
 }
 
-function sendShare(kind: "url" | "text" | "selectionWithSource" | "png", payload: SharePayload | {base64: string}) {
+function sendShare(kind: "url" | "text" | "selectionWithSource" | "png" | "tabs",
+                   payload: SharePayload | {base64: string} | {entries: Entry[]}) {
   const requestId = crypto.randomUUID();
   let port: chrome.runtime.Port;
   try {
@@ -193,7 +195,7 @@ function sendShare(kind: "url" | "text" | "selectionWithSource" | "png", payload
   });
   const errors: Record<string, string> = {
     AIRDROP_UNAVAILABLE: "AirDrop is unavailable for this item",
-    INVALID_REQUEST: kind === "selectionWithSource" || kind === "png"
+    INVALID_REQUEST: kind === "selectionWithSource" || kind === "png" || kind === "tabs"
       ? "The helper rejected this share. Install the matching helper version and retry"
       : "The helper rejected this content",
     BUSY: "Another AirDrop picker is open",
@@ -222,9 +224,9 @@ function sendShare(kind: "url" | "text" | "selectionWithSource" | "png", payload
 
 const previewPage = chrome.runtime.getURL("preview.html");
 const previewDuration = 120_000;
-type PendingPreview = {
-  original: URL;
-  tab: Promise<chrome.tabs.Tab>;
+type TabSelection = {windowId: number; ids: number[]; batch?: Batch};
+type PendingPreview = ({original: URL} | {selection: TabSelection}) & {
+  tab: Promise<chrome.tabs.Tab | undefined>;
   expiresAt: number;
   port?: chrome.runtime.Port;
   tabId?: number;
@@ -250,19 +252,47 @@ function sendPreviewStatus(port: chrome.runtime.Port, reply: object) {
 function openPreview(value: string | undefined, windowId: number) {
   const original = validateURL(value);
   if (!original) return;
+  startPreview({original, tab: chrome.tabs.create({url: previewPage, windowId}),
+    expiresAt: Date.now() + previewDuration});
+}
+
+async function openSelectedTabs(tab?: chrome.tabs.Tab) {
+  if (tab?.incognito !== false || tab.id === undefined || !Number.isInteger(tab.windowId) || tab.windowId < 0) {
+    feedback("AirDrop: select tabs in a regular window");
+    return;
+  }
+  try {
+    const tabs = await highlighted(tab.windowId);
+    const ids = tabs.map(t => t.id!);
+    if (!ids.includes(tab.id) || ids.length < 2 || ids.length > 20) {
+      feedback("AirDrop: select 2–20 tabs together in this window");
+      return;
+    }
+    const needsAccess = tabs.some(t => t.url === undefined || t.title === undefined) &&
+      !await chrome.permissions.contains({permissions: ["tabs"]});
+    if (!busy) clearFeedback();
+    // Opening a new tab in the source window would clear the selection.
+    startPreview({
+      selection: {windowId: tab.windowId, ids, batch: needsAccess ? undefined : readingList(tabs)},
+      tab: chrome.windows.create({type: "popup", url: previewPage, incognito: false,
+        width: 640, height: 680}).then(window => window?.tabs?.[0]),
+      expiresAt: Date.now() + previewDuration
+    });
+  } catch {
+    feedback("AirDrop: cannot read selected tabs");
+  }
+}
+
+function startPreview(preview: PendingPreview) {
   discardPreview();
-  const preview: PendingPreview = {
-    original,
-    tab: chrome.tabs.create({url: previewPage, windowId}),
-    expiresAt: Date.now() + previewDuration
-  };
   pendingPreview = preview;
   void preview.tab.then(tab => {
+    if (tab?.id === undefined) throw Error();
     preview.tabId = tab.id;
-  }, () => {
+  }).catch(() => {
     if (pendingPreview !== preview) return;
     discardPreview();
-    feedback("AirDrop: could not open the clean-link preview");
+    feedback("AirDrop: could not open the preview");
   });
   previewTimeout = setTimeout(() => discardPreview(), previewDuration);
 }
@@ -271,6 +301,32 @@ chrome.tabs.onRemoved.addListener(tabId => {
   if (pendingPreview?.tabId === tabId) discardPreview();
 });
 
+async function batchAction(preview: PendingPreview, selection: TabSelection, message: string) {
+  if (message === "tabs-load" && !selection.batch) {
+    const tabs = await highlighted(selection.windowId).catch(() => []);
+    if (preview !== pendingPreview || Date.now() >= preview.expiresAt || selection.batch ||
+        tabs.length !== selection.ids.length || tabs.some((tab, i) => tab.id !== selection.ids[i])) {
+      return {status: "expired"};
+    }
+    selection.batch = readingList(tabs);
+  }
+  const batch = selection.batch;
+  if (!batch) return {status: "permission", expiresAt: preview.expiresAt};
+  if (message === "tabs-share" && fitsDocument(batch.entries)) {
+    if (busy) return {status: "busy"};
+    discardPreview(false);
+    busy = true;
+    clearFeedback();
+    sendShare("tabs", {entries: batch.entries});
+    return {status: "requested"};
+  }
+  if (message.startsWith("tabs-remove-")) {
+    const index = Number(message.slice("tabs-remove-".length));
+    if (index < batch.entries.length) batch.entries.splice(index, 1);
+  }
+  return {status: "tabs", ...batch, expiresAt: preview.expiresAt};
+}
+
 function previewAction(preview: PendingPreview, message: string) {
   if (message === "preview-current") return {status: "current"};
   if (message === "preview-cancel") {
@@ -278,6 +334,8 @@ function previewAction(preview: PendingPreview, message: string) {
     return {status: "cancelled"};
   }
 
+  if ("selection" in preview) return batchAction(preview, preview.selection, message);
+  if (message.startsWith("tabs-")) return {status: "expired"};
   const original = preview.original.href;
   const clean = cleanLink(original);
   if (message === "preview-read") {
@@ -303,12 +361,14 @@ chrome.runtime.onConnect.addListener(port => {
     if (pendingPreview?.port === port) discardPreview(false);
   });
   port.onMessage.addListener(async (message: unknown) => {
-    if (typeof message !== "string" ||
-        !["preview-read", "preview-clean", "preview-original", "preview-cancel", "preview-current"].includes(message)) return;
+    if (typeof message !== "string") return;
+    if (!["preview-read", "preview-clean", "preview-original", "preview-cancel", "preview-current",
+          "tabs-load", "tabs-share"].includes(message) && !/^tabs-remove-\d+$/.test(message)) return;
     const preview = pendingPreview;
     const tab = await preview?.tab.catch(() => undefined);
     if (disconnected) return;
-    if (!preview || pendingPreview !== preview || tab?.id !== tabId || Date.now() >= preview.expiresAt) {
+    if (!preview || pendingPreview !== preview || tab?.id !== tabId ||
+        ("selection" in preview && sender.tab?.incognito !== false) || Date.now() >= preview.expiresAt) {
       sendPreviewStatus(port, {status: "expired"});
       return;
     }
@@ -317,7 +377,7 @@ chrome.runtime.onConnect.addListener(port => {
       sendPreviewStatus(port, {status: "expired"});
       return;
     }
-    sendPreviewStatus(port, previewAction(preview, message));
+    sendPreviewStatus(port, await previewAction(preview, message));
   });
 });
 
@@ -353,7 +413,8 @@ function checkSetup(sendResponse: (status: string) => void) {
     if (response.version === 1 && response.requestId === requestId && response.status === "ready") {
       const capabilities = response.capabilities;
       const supportsSource = Array.isArray(capabilities) && capabilities.includes("selectionWithSource");
-      finish(!supportsSource ? "legacy" : capabilities.includes("png") ? "ready" : "no-png");
+      finish(!supportsSource ? "legacy" : !capabilities.includes("png") ? "no-png" :
+        capabilities.includes("tabs") ? "ready" : "no-tabs");
     }
   });
   try {
@@ -377,6 +438,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({id: "link", title: "AirDrop Link", contexts: ["link"]});
   chrome.contextMenus.create({id: "selection", title: "AirDrop Selection", contexts: ["selection"]});
   chrome.contextMenus.create({id: "selectionWithSource", title: "AirDrop Selection with Source", contexts: ["selection"]});
+  chrome.contextMenus.create({id: "tabs", title: "Preview Selected Tabs", contexts: ["action"]});
   chrome.contextMenus.create({id: "setup", title: "Check AirDrop setup", contexts: ["action"]});
 });
 chrome.action.onClicked.addListener(tab => share("url", tab.url));
@@ -405,6 +467,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
       return share(info.menuItemId === "selection" ? "text" : "selectionWithSource",
         info.selectionText, source, canRead ? tab?.id : undefined, info.frameId);
     }
+    case "tabs": return openSelectedTabs(tab);
     case "setup": void chrome.runtime.openOptionsPage(); break;
   }
 });

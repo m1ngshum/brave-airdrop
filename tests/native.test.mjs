@@ -40,7 +40,7 @@ test("installer restricts the executable and manifest to the installing user", (
 });
 
 test("registered caller gets a correlated ping; other origins are rejected", () => {
-  assert.deepEqual(invoke(frame(ping)), {version: 1, requestId, status: "ready", capabilities: ["selectionWithSource", "png"]});
+  assert.deepEqual(invoke(frame(ping)), {version: 1, requestId, status: "ready", capabilities: ["selectionWithSource", "png", "tabs"]});
   assert.equal(invoke(frame(ping), origin.replace("abcd", "aaaa")).error.code, "UNAUTHORIZED");
 });
 
@@ -90,11 +90,11 @@ test("selection with source rejects invalid or oversized payloads before AppKit"
   }
 });
 
-// All image requests run through the fixture, never the installed AirDrop service.
-function simulate(payload, outcome) {
+// All PNG and reading list requests run through the fixture, never the installed AirDrop service.
+function simulate(payload, outcome, kind = "png") {
   const parent = join(homedir(), "image-fixture");
   mkdirSync(parent, {recursive: true});
-  const input = frame({...request, kind: "png", payload});
+  const input = frame({...request, kind, payload});
   assert.ok(input.length - 4 <= 131072);
   const result = spawnSync(join(homedir(), "image-test"), [parent, outcome], {input, timeout: 5000});
   assert.ifError(result.error);
@@ -137,5 +137,34 @@ test("helper independently rejects unsupported PNGs, malformed bytes and extra f
       .map(bytes => ({base64: bytes.toString("base64")}))
   ]) {
     assert.equal(simulate(payload, "reject").error.code, "INVALID_REQUEST");
+  }
+});
+
+test("one ordered, escaped reading list is staged privately and removed on every delegate exit", () => {
+  const entries = [
+    {title: "測試 <script>&\"'", url: "https://example.test/?x=1&y=2"},
+    {title: "Second", url: "http://second.test/"}
+  ];
+  for (const outcome of ["shared", "cancelled", "error", "disconnect"]) {
+    const reply = simulate({entries}, outcome, "tabs");
+    if (outcome !== "disconnect") {
+      assert.equal(reply.requestId, requestId);
+      assert.equal(reply.status, outcome);
+    }
+  }
+});
+
+test("reading lists reject invalid entries, paths, raw HTML and excessive count or bytes", () => {
+  const entry = {title: "Test", url: "https://example.test/"};
+  for (const payload of [
+    {entries: []}, {entries: Array(21).fill(entry)}, {html: "<a>"},
+    {entries: [entry], path: "/tmp/file"}, {entries: [{...entry, extra: "unexpected"}]},
+    {entries: Array(5).fill({...entry, url: entry.url + "x".repeat(7000)})},
+    ...[{title: 42}, {title: ""}, {title: "界".repeat(171)}, {url: "javascript:alert(1)"},
+        {url: "file:///tmp/file"}, {url: "brave://settings"}, {url: "https://user:pass@example.test/"},
+        {url: "https://example.test/\n"}, {url: entry.url + "a".repeat(8192)}]
+      .map(changes => ({entries: [entry, {...entry, ...changes}]}))
+  ]) {
+    assert.equal(simulate(payload, "reject", "tabs").error.code, "INVALID_REQUEST");
   }
 });

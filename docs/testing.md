@@ -143,3 +143,29 @@ Still required before acceptance on the integrated build:
 3. Try private tabs, frames, cross-origin images, inaccessible URLs,
    redirects, JPEG, metadata-bearing PNG and oversized PNG. Expect
    feedback without an AirDrop picker or fallback share.
+
+## Selected tabs
+
+Offline tests use synthetic tab metadata, preview controls and extension
+ports. The Swift fixture checks ordered HTML, escaping, validation, private
+modes and cleanup on success, failure, cancellation and disconnect. It
+never invokes AirDrop.
+
+Pending checks on the integrated build in Brave and on iPhone:
+
+1. Check setup and doctor with the previous PNG helper and the matching
+   helper. Confirm only the latter advertises selected tabs.
+2. Select several synthetic pages in one regular window, including an
+   internal page. Leave other tabs unselected and another window open.
+   Right-click the toolbar icon and choose **Preview Selected Tabs**.
+   Deny access and verify one-click and shortcut sharing still work.
+   Confirm a private window cannot start a batch.
+3. Repeat and grant access. Verify selection survives opening the popup,
+   the list follows tab order, and skips show reasons without page data.
+   Change the selection during a fresh permission prompt and expect expiry.
+   Check that preview addresses and application logs omit titles and URLs.
+4. Remove an entry, cancel and retry. Check picker cancellation, busy
+   feedback, retry and temporary file removal. Send a list containing
+   Unicode, markup-like titles and query parameters to an iPhone. Verify
+   one HTML file opens, preserves the reviewed order and literal titles,
+   and each link is tappable and goes to the expected destination.

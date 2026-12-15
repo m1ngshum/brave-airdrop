@@ -6,15 +6,16 @@ selection as a UTF-8 `.txt` file. Store packaging and clean-machine validation
 remain pending.
 
 The extension is designed to send the current page, a clicked link,
-a small public PNG or selected text to a recipient chosen in macOS AirDrop.
+a reading list of selected tabs, a small public PNG or selected text to a recipient chosen in macOS AirDrop.
 The extension requires a separately installed macOS helper. It sends no content to a project server and
 uses no analytics. See the [privacy policy](privacy.md).
 
 | Permission | Purpose |
 | --- | --- |
 | `activeTab` | Read the current URL on invocation and grant temporary access for a selection or same-origin image action. |
-| `contextMenus` | Offer sharing actions on the page, links, images and selected text. |
+| `contextMenus` | Offer sharing actions on the page, links, images, selected text and toolbar icon. |
 | `nativeMessaging` | Send the item and receive status from the locally installed helper. |
+| `tabs` (optional) | Read titles and URLs of highlighted tabs for the reading list after the user requests access. |
 | `scripting` | Check the live selection in the clicked frame only on a selection action to restore line breaks and tabs. |
 
 ## Reviewer setup
@@ -44,8 +45,9 @@ uses no analytics. See the [privacy policy](privacy.md).
    with Source** and confirm the received file includes a multiline
    selection, a blank line and the source URL. See the
    [device checks](testing.md#021-checks).
-5. Run the [clean-link checks](testing.md#clean-link-preview) and the
-   [PNG checks](testing.md#png-sharing) on the development build.
+5. Run the [clean-link checks](testing.md#clean-link-preview), the
+   [PNG checks](testing.md#png-sharing) and the
+   [selected-tab checks](testing.md#selected-tabs) on the development build.
 6. Close any open picker and run `scripts/uninstall-local.sh`. Remove the
    extension in Brave.
 

@@ -13,7 +13,7 @@ if scripts/install-local.sh "$id" >"$fixture/reinstall.log" 2>&1; then
 fi
 scripts/doctor.sh
 MACOSX_DEPLOYMENT_TARGET=14.0 swiftc macos/Protocol.swift macos/PNG.swift macos/Share.swift tests/ImageTest.swift -o "$fixture/image-test"
-node --test tests/native.test.mjs tests/worker.test.mjs tests/image-validation.test.mjs
+node --test tests/native.test.mjs tests/worker.test.mjs tests/selected-tabs.test.mjs tests/image-validation.test.mjs
 scripts/uninstall-local.sh
 if scripts/doctor.sh >"$fixture/doctor.log" 2>&1; then
   echo "Doctor unexpectedly passed after uninstall" >&2
@@ -42,6 +42,10 @@ JS
 scripts/doctor.sh >"$fixture/older.log" 2>"$fixture/older.warn"
 grep -F 'Native protocol ready' "$fixture/older.log"
 grep -F 'Update the helper to share PNG images.' "$fixture/older.warn"
+grep -F 'Update the helper to share selected tabs.' "$fixture/older.warn"
+sed -i '' 's/\["selectionWithSource"\]/["selectionWithSource","png"]/' "$brave"
+scripts/doctor.sh >"$fixture/png.log" 2>"$fixture/png.warn"
+grep -F 'Update the helper to share selected tabs.' "$fixture/png.warn"
 rm "$brave"
 scripts/uninstall-local.sh
 test ! -e "$brave.json"

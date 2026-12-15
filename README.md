@@ -1,7 +1,7 @@
 # Local Share Bridge
 
 An experimental macOS extension and native helper for sharing pages, links,
-selected text and small public PNGs from Brave through Apple's AirDrop
+selected tabs, text and small public PNGs from Brave through Apple's AirDrop
 interface. No account, backend or telemetry. This independent project is not affiliated with Apple or Brave. AirDrop and
 macOS are trademarks of Apple Inc. Brave is a trademark of Brave Software, Inc.
 
@@ -25,7 +25,7 @@ and Node.js 26 LTS. Apple Silicon is the initial target.
 To try this development build, rebuild in the same directory and reload
 the unpacked extension in `brave://extensions`. If upgrading from 0.2.0,
 review the `scripting` permission introduced in 0.2.1. **Reinstall the helper
-from this checkout for PNG sharing.** Older helpers still support their
+from this checkout for PNG and selected-tab sharing.** Older helpers still support their
 existing actions.
 
 To review a link before sharing, right-click a page and choose **Preview
@@ -58,6 +58,28 @@ When you choose either selection action, 0.2.1 tries to restore those
 characters from the matching selection in the clicked frame. Editable
 fields, restricted frames and pages without Web Crypto use Brave's menu
 text, so some formatting may be lost.
+
+## Share selected tabs
+
+In one regular window, Command-click tabs to select 2–20 together. Right-click
+the extension’s toolbar icon and choose **Preview Selected Tabs**. A separate
+window keeps the selection intact. If prompted, leave the tabs selected
+and choose **Allow tab access** to read their titles and URLs. This optional
+permission covers all tabs and can persist. Declining leaves the toolbar
+button and shortcut available for sharing the current page.
+
+Review the snapshot in tab order. Skips are explained by tab position.
+Choose **Remove** to omit an entry without closing its tab. **Cancel** or
+close the preview to discard it. **AirDrop reading list** offers one
+`AirDrop Reading List.html` file in the macOS picker. Check the extension
+badge for errors. Opening and tapping the links on iPhone still needs
+[device verification](docs/testing.md#selected-tabs).
+
+Only HTTP(S) addresses without embedded credentials are eligible. Titles
+are limited to 512 UTF-8 bytes and URLs to 8 KiB each. Remove entries if
+the remaining titles and URLs exceed 32 KiB together. Links retain queries
+and fragments. Check for sensitive content before sending.
+See [privacy](docs/privacy.md).
 
 ## Share a small public PNG
 

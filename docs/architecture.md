@@ -69,6 +69,39 @@ Signed URL markers include those documented by
 [Google Cloud](https://cloud.google.com/storage/docs/access-control/signed-urls)
 and [Azure](https://learn.microsoft.com/en-us/rest/api/storageservices/create-service-sas).
 
+### Selected tabs
+
+The toolbar context menu queries highlighted tabs by invoking window ID.
+A regular popup preserves the selection and uses the same single-use preview
+port, expiry and cancellation rules as clean links. If metadata is missing
+and `tabs` is absent, the preview button requests it. After approval, the
+worker repeats the scoped query and requires the same IDs in the same order.
+Once displayed, the snapshot is fixed. The preview sends removal indices
+and commands, never replacement URLs. Denial disconnects the preview.
+
+Protocol 1 kind `tabs` accepts only `payload.entries`, an ordered array of
+1–20 exact `{title, url}` pairs after skips and removals. Both sides bound
+each title to 512 UTF-8 bytes, each HTTP(S) URL to 8192 ASCII bytes and
+their sum to 32768 bytes. The worker skips unsupported URL encodings.
+The helper independently checks the fields and URLs, escapes text and
+attribute values and writes a fixed HTML template with full, linked addresses.
+Even doubling each URL and escaping every byte to six bytes bounds the file
+below 400 KiB including markup. It uses the PNG staging modes and cleanup.
+
+Checked on 2026-12-15 against the Chrome MV3
+[Tabs](https://developer.chrome.com/docs/extensions/reference/api/tabs),
+[Permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions),
+[Windows](https://developer.chrome.com/docs/extensions/reference/api/windows) and
+[Context Menus](https://developer.chrome.com/docs/extensions/reference/api/contextMenus)
+references and the [HTML Living Standard](https://html.spec.whatwg.org/multipage/links.html).
+The existing action menu avoids relying on the newer
+[Chrome 150 tab-strip context](https://developer.chrome.com/docs/extensions/whats-new).
+[Brave 1.101.63](https://brave.com/latest/) lists Chromium 159.0.8154.59,
+whose [popup creation code](https://github.com/chromium/chromium/blob/159.0.8154.59/chrome/browser/extensions/api/tabs/windows_api.cc#L983-L985)
+returns populated tabs. Browser verification remains pending.
+
+### Native helper
+
 This is the single-process M0 candidate. AppKit's ability to present the picker
 reliably from a browser-launched process is an acceptance gate. If it fails on
 a real Mac, reproduce and document the failure before adding a companion app
@@ -80,7 +113,7 @@ uses one payload field. `selectionWithSource` uses separate text and URL
 fields and always stages one UTF-8 file. Its 16 KiB limit includes the URL and
 two LF bytes. The setup page sends a diagnostic `ping` through the worker and
 confirms a correlated `ready` reply. Its optional `capabilities` list advertises
-`selectionWithSource` and `png`. A legacy reply still confirms connectivity. A ping
+`selectionWithSource`, `png` and `tabs`. A legacy reply still confirms connectivity. A ping
 opens no macOS UI. The host rejects oversized frames, non-UTF-8 JSON, unsupported
 schemes, credential-bearing URLs and all caller-supplied file requests. If
 AppKit rejects plain text, the helper supplies a generated UTF-8 text file from

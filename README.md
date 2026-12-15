@@ -1,8 +1,8 @@
 # Local Share Bridge
 
-An experimental macOS extension and native helper for sharing a page, link or
-selected text from Brave through Apple's AirDrop interface. No account, backend
-or telemetry. This independent project is not affiliated with Apple or Brave. AirDrop and
+An experimental macOS extension and native helper for sharing pages, links,
+selected text and small public PNGs from Brave through Apple's AirDrop
+interface. No account, backend or telemetry. This independent project is not affiliated with Apple or Brave. AirDrop and
 macOS are trademarks of Apple Inc. Brave is a trademark of Brave Software, Inc.
 
 ## Local installation
@@ -22,10 +22,11 @@ and Node.js 26 LTS. Apple Silicon is the initial target.
    the recipient in the macOS interface. If the badge shows **!**, hover over
    the toolbar icon to see the error.
 
-To upgrade from 0.2.0, rebuild in the same directory and reload the unpacked
-extension in `brave://extensions`. Review the new `scripting` permission and
-confirm the extension shows 0.2.1. Keep the existing 0.2.0 helper if the
-extension ID is unchanged.
+To try this development build, rebuild in the same directory and reload
+the unpacked extension in `brave://extensions`. If upgrading from 0.2.0,
+review the `scripting` permission introduced in 0.2.1. **Reinstall the helper
+from this checkout for PNG sharing.** Older helpers still support their
+existing actions.
 
 To review a link before sharing, right-click a page and choose **Preview
 Clean Page Link**, or right-click a link and choose **Preview Clean Link**.
@@ -33,6 +34,8 @@ The preview shows the destination, resulting URL and any removed tracking
 keys. Choose **AirDrop clean link**, **AirDrop original link** or **Cancel**.
 When a link appears signed or there is nothing to remove, the preview offers
 the original. The toolbar button still shares the current page directly.
+If the helper reports another picker is open after you confirm, close that
+picker and reopen the preview to retry.
 
 To check the helper, right-click the toolbar icon, choose **Check AirDrop
 setup**, then click the check button. The setup page shows the install command
@@ -55,6 +58,26 @@ When you choose either selection action, 0.2.1 tries to restore those
 characters from the matching selection in the clicked frame. Editable
 fields, restricted frames and pages without Web Crypto use Brave's menu
 text, so some formatting may be lost.
+
+## Share a small public PNG
+
+In a regular tab, right-click an image on the main page and choose
+**AirDrop Public PNG (up to 80 KiB)**. Only use this for public content.
+The extension requests the image again without credentials or a referrer.
+The site sees that request and can return a different image. No new
+permissions are required. See [privacy](docs/privacy.md).
+
+- Use a direct HTTPS image on the page’s own origin, on the default port.
+  Frames, IP addresses, query strings on images, fragments, redirects and
+  sign-in are unsupported. Browser access restrictions can also block a share.
+- The server must return `image/png`. The limit is 80 KiB and 1024 × 1024 pixels.
+  Only non-interlaced 8-bit RGB or RGBA PNGs with one image data chunk and
+  no extra chunks work. Many PNGs contain metadata and will be declined.
+- The helper stages `AirDrop Image.png` privately. Check the toolbar for
+  errors. No URL or other item is sent as a fallback. iPhone receipt still
+  needs [device testing](docs/testing.md#png-sharing).
+
+## Removal and testing
 
 To uninstall, close any picker, run `scripts/uninstall-local.sh`, and remove the
 extension in Brave. To change the ID or update the local helper, uninstall and

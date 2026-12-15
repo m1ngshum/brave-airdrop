@@ -4,7 +4,30 @@ The MV3 worker handles the toolbar action and context-menu commands. The
 configurable browser shortcut invokes the toolbar action. It uses
 `activeTab`, `contextMenus`, `scripting` and `nativeMessaging`. There are no
 persistent host grants, automatically injected scripts, external message
-handlers or network calls.
+handlers or background polling.
+
+Only the image action makes a network request. The module worker uses
+the browser’s clicked `srcUrl` in a regular top-level tab. It requires
+the page’s HTTPS origin on port 443 and a dotted hostname, rejecting IP
+literals, local suffixes such as `.local`, credentials, image queries and
+fragments. A hostname can still resolve to a private network. There is no
+host grant request or fallback when access fails.
+
+The worker [fetches](https://fetch.spec.whatwg.org/) with credentials
+omitted, no referrer, no cache and redirects disabled. It aborts after
+10 seconds, rejects declared oversize bodies and stops on a stream chunk
+that would exceed 80 KiB. The browser may buffer more before the worker
+aborts. It requires status 200, the same URL and `image/png`.
+
+Both sides enforce the [PNG](https://www.w3.org/TR/png-3/) subset in the
+[README](../README.md#share-a-small-public-png), checking CRCs, zlib data,
+row lengths and filters. The 1024-pixel per-axis bound limits pixel samples
+to 4 MiB. The worker uses [DecompressionStream](https://compression.spec.whatwg.org/)
+and the helper uses macOS [zlib](https://www.zlib.net/manual.html).
+Protocol 1 kind `png` takes only `payload.base64` (up to 109228 characters
+plus JSON framing within 128 KiB). The helper picks the filename inside
+a new mode 0700 directory, sets mode 0600 and uses the existing delegate
+and disconnect cleanup.
 
 For a noneditable selection whose menu text contains spaces, the worker uses
 [temporary tab access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab)
@@ -57,7 +80,7 @@ uses one payload field. `selectionWithSource` uses separate text and URL
 fields and always stages one UTF-8 file. Its 16 KiB limit includes the URL and
 two LF bytes. The setup page sends a diagnostic `ping` through the worker and
 confirms a correlated `ready` reply. Its optional `capabilities` list advertises
-`selectionWithSource`. A legacy reply still confirms connectivity. A ping
+`selectionWithSource` and `png`. A legacy reply still confirms connectivity. A ping
 opens no macOS UI. The host rejects oversized frames, non-UTF-8 JSON, unsupported
 schemes, credential-bearing URLs and all caller-supplied file requests. If
 AppKit rejects plain text, the helper supplies a generated UTF-8 text file from

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
+import {png} from "./png.mjs";
 import {cleanLink} from "../dist/clean-link.js";
 
 test("cleaning preserves unrelated bytes, duplicate values, order and fragments", () => {
@@ -185,6 +186,34 @@ test("signed preview offers the original and existing toolbar shares directly", 
   finishShare();
   assert.deepEqual(await signed.send("preview-original"), {status: "requested"});
   assert.deepEqual(sent.slice(before).map(request => request.payload), [{url}, {url}]);
+  finishShare();
+});
+
+test("a PNG transfer holds the preview until cancellation and native BUSY requires a fresh choice", async t => {
+  const before = sent.length;
+  const pageUrl = "https://example.test/?utm_source=test";
+  const srcUrl = "https://example.test/photo.png";
+  t.mock.method(globalThis, "fetch", async () => ({
+    url: srcUrl, status: 200, headers: new Headers({"Content-Type": "image/png"}),
+    body: new Response(png()).body
+  }));
+  await click({menuItemId: "clean-page", pageUrl});
+  const preview = connect();
+  assert.equal((await preview.send("preview-read")).status, "ready");
+  await click({menuItemId: "image", pageUrl, srcUrl});
+  assert.equal(sent.at(-1).kind, "png");
+  assert.equal((await preview.send("preview-clean")).status, "busy");
+  finishShare();
+  assert.equal((await preview.send("preview-clean")).status, "requested");
+  await nativeReplies.emit({version: 1, requestId: sent.at(-1).requestId, status: "error", error: {code: "BUSY"}});
+  assert.equal((await preview.send("preview-original")).status, "expired");
+  assert.equal(sent.length, before + 2);
+
+  await click({menuItemId: "clean-page", pageUrl});
+  const retry = connect();
+  await retry.send("preview-read");
+  assert.equal((await retry.send("preview-clean")).status, "requested");
+  assert.deepEqual(sent.at(-1).payload, {url: "https://example.test/"});
   finishShare();
 });
 

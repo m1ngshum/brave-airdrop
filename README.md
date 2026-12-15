@@ -27,6 +27,13 @@ extension in `brave://extensions`. Review the new `scripting` permission and
 confirm the extension shows 0.2.1. Keep the existing 0.2.0 helper if the
 extension ID is unchanged.
 
+To review a link before sharing, right-click a page and choose **Preview
+Clean Page Link**, or right-click a link and choose **Preview Clean Link**.
+The preview shows the destination, resulting URL and any removed tracking
+keys. Choose **AirDrop clean link**, **AirDrop original link** or **Cancel**.
+When a link appears signed or there is nothing to remove, the preview offers
+the original. The toolbar button still shares the current page directly.
+
 To check the helper, right-click the toolbar icon, choose **Check AirDrop
 setup**, then click the check button. The setup page shows the install command
 for this browser's extension ID and includes help if your iPhone is missing

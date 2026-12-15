@@ -1,3 +1,4 @@
+import {cleanLink} from "../dist/clean-link.js";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
@@ -8,6 +9,7 @@ function loadWorker(onRequest, executeScript, timers = {setTimeout, clearTimeout
   const toolbar = {};
   const event = {addListener() {}};
   const chrome = {
+    tabs: {onRemoved: event},
     scripting: {executeScript},
     contextMenus: {onClicked: {addListener(fn) { listeners.click = fn; }}},
     action: {
@@ -18,7 +20,7 @@ function loadWorker(onRequest, executeScript, timers = {setTimeout, clearTimeout
     runtime: {
       getURL: path => "chrome-extension://example/" + path,
       onMessage: {addListener(fn) { listeners.check = fn; }},
-      onInstalled: event,
+      onInstalled: event, onConnect: event,
       connectNative() {
         let reply;
         return {
@@ -28,8 +30,10 @@ function loadWorker(onRequest, executeScript, timers = {setTimeout, clearTimeout
       }
     }
   };
-  runInNewContext(readFileSync("dist/background.js", "utf8"),
-    {chrome, crypto, URL, TextEncoder, ...timers});
+  // Inject the compiled cleaner into each isolated worker with its own timers.
+  const worker = readFileSync("dist/background.js", "utf8")
+    .replace('import { cleanLink } from "./clean-link.js";', "");
+  runInNewContext(worker, {cleanLink, chrome, crypto, URL, TextEncoder, ...timers});
   return {...listeners, toolbar};
 }
 

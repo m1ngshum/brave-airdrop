@@ -112,3 +112,14 @@ iPhone receives the exact multiline Unicode text. With source, expect one
 UTF-8 file containing the selection, two LF bytes and the page or frame URL.
 For a frame that denies access, expect Brave's menu text with the frame URL.
 If the iPhone is missing, open Apple's instructions from the setup page.
+
+## Clean-link preview
+
+- Right-click a page or hyperlink and open the corresponding clean-link
+  preview. Verify the destination, URL and removed names. On a tracked
+  link, share each choice with a nearby iPhone and compare the exact
+  received URL against the respective candidate.
+- Repeat with a signed URL containing a tracking key. Confirm the preview
+  offers only the original and the received URL retains all parameters.
+- Cancel or close a preview and verify no picker opens. Verify the extension
+  tab address, browser history and logs contain no previewed URL.

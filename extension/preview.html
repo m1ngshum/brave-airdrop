@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clean link preview | Local Share Bridge</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 1rem/1.55 system-ui, sans-serif; max-width: 45rem; margin: 3rem auto; padding: 0 1rem; }
+    dt { font-weight: bold; }
+    #original-url { overflow-wrap: anywhere; }
+    details { margin-bottom: 1rem; }
+    dd { margin: 0 0 1rem; overflow-wrap: anywhere; }
+    button { font: inherit; margin: 0 0.5rem 0.5rem 0; }
+  </style>
+  <script src="preview.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <h1>Clean link preview</h1>
+    <section id="preview" hidden>
+      <dl>
+        <dt>Destination</dt>
+        <dd id="domain"></dd>
+        <dt>Link to share</dt>
+        <dd id="url"></dd>
+        <dt>Removed parameters</dt>
+        <dd id="removed"></dd>
+      </dl>
+      <details id="original-link">
+        <summary>Show original link</summary>
+        <p id="original-url"></p>
+      </details>
+      <button id="clean" type="button">AirDrop clean link</button>
+      <button id="original" type="button">AirDrop original link</button>
+      <button id="cancel" type="button">Cancel</button>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

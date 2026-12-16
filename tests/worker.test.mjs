@@ -1,4 +1,4 @@
-import {highlighted, readingList, fitsDocument} from "../dist/selected-tabs.js";
+import {highlighted, readingList, fitsDocument, hasSupportedAddressEncoding} from "../dist/selected-tabs.js";
 import {cleanLink} from "../dist/clean-link.js";
 import {maxImageBytes, validateImage} from "../dist/image-validation.js";
 import assert from "node:assert/strict";
@@ -36,11 +36,12 @@ function loadWorker(onRequest, executeScript, timers = {setTimeout, clearTimeout
     }
   };
   const worker = readFileSync("dist/background.js", "utf8")
-    .replace('import { highlighted, readingList, fitsDocument } from "./selected-tabs.js";', "")
+    .replace('import { highlighted, readingList, fitsDocument, hasSupportedAddressEncoding } from "./selected-tabs.js";', "")
     .replace('import { cleanLink } from "./clean-link.js";', "")
     .replace('import { maxImageBytes, validateImage } from "./image-validation.js";', "");
   runInNewContext(worker, {
-    highlighted, readingList, fitsDocument, cleanLink, maxImageBytes, validateImage, chrome, crypto, URL, TextEncoder, Uint8Array, AbortController, btoa, ...timers
+    highlighted, readingList, fitsDocument, hasSupportedAddressEncoding, cleanLink, maxImageBytes, validateImage,
+    chrome, crypto, URL, TextEncoder, Uint8Array, AbortController, btoa, ...timers
   });
   return {...listeners, toolbar, menus};
 }

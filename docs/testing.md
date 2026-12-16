@@ -136,6 +136,10 @@ If the iPhone is missing, open Apple's instructions from the setup page.
   offers only the original and the received URL retains all parameters.
 - Try a URL with embedded credentials. Expect feedback without a preview
   or picker. Repeat direct page and link sharing with ordinary URLs.
+- Try a query with raw brackets, such as `?item[]=1&utm_medium=test`.
+  Expect the toolbar to report unsupported link encoding. Repeat with
+  `?item%5B%5D=1&utm_medium=test` and verify the preview preserves the
+  encoded brackets in both choices.
 - Cancel or close a preview and verify no picker opens. Verify the extension
   tab address, browser history and logs contain no previewed URL.
 

@@ -1,6 +1,6 @@
 import {cleanLink} from "./clean-link.js";
 import {maxImageBytes, validateImage} from "./image-validation.js";
-import {highlighted, readingList, fitsDocument, type Batch, type Entry} from "./selected-tabs.js";
+import {highlighted, readingList, fitsDocument, hasSupportedAddressEncoding, type Batch, type Entry} from "./selected-tabs.js";
 
 const host = "app.braveairdrop.host";
 let busy = false;
@@ -259,6 +259,10 @@ function sendPreviewStatus(port: chrome.runtime.Port, reply: object) {
 function openPreview(value: string | undefined, windowId: number) {
   const original = validateURL(value);
   if (!original) return;
+  if (!hasSupportedAddressEncoding(original.href, original)) {
+    feedback("AirDrop: unsupported link encoding");
+    return;
+  }
   beginPreview();
   startPreview({original, tab: chrome.tabs.create({url: previewPage, windowId}),
     expiresAt: Date.now() + previewDuration});

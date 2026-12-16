@@ -7,6 +7,12 @@ export async function highlighted(windowId: number) {
     tab.id !== undefined && tab.id >= 0).sort((a, b) => a.index - b.index);
 }
 
+export function hasSupportedAddressEncoding(value: string, url: URL) {
+  // Foundation rejects raw brackets outside the host and extra fragment markers.
+  return value === url.href && !/[\[\]]|#.*#/.test(value.slice(url.origin.length)) &&
+    !/[^\x21-\x7e]|%(?![\da-f]{2})|[\\^\x60{|}]/i.test(value);
+}
+
 export function readingList(tabs: chrome.tabs.Tab[]): Batch {
   const entries: Entry[] = [];
   const skipped: string[] = [];
@@ -23,9 +29,7 @@ export function readingList(tabs: chrome.tabs.Tab[]): Batch {
       try {
         const parsed = new URL(url);
         if (parsed.username || parsed.password) skip("Address contains credentials.");
-        // Foundation rejects raw brackets outside the host and extra fragment markers.
-        else if (url !== parsed.href || /[\[\]]|#.*#/.test(url.slice(parsed.origin.length)) ||
-            /[^\x21-\x7e]|%(?![\da-f]{2})|[\\^\x60{|}]/i.test(url)) {
+        else if (!hasSupportedAddressEncoding(url, parsed)) {
           skip("Unsupported address encoding.");
         } else entries.push({title, url});
       } catch {

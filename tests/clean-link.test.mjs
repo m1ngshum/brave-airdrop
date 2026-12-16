@@ -49,8 +49,9 @@ const menuClicks = event();
 const toolbar = event();
 const closedTabs = event();
 let nativeReplies;
+let actionTitle;
 globalThis.chrome = {
-  action: {setBadgeText() {}, setTitle() {}, onClicked: toolbar},
+  action: {setBadgeText() {}, setTitle({title}) { actionTitle = title; }, onClicked: toolbar},
   contextMenus: {onClicked: menuClicks},
   tabs: {
     create(options) {
@@ -167,6 +168,25 @@ test("cancel, superseded or closed tabs, and credential URLs cannot send", async
   await disconnected.disconnect();
   assert.deepEqual(await connect().send("preview-original"), {status: "expired"});
   assert.equal(sent.length, before);
+});
+
+test("clean-link previews reject unsupported encodings before offering a choice", async () => {
+  const before = sent.length;
+  const beforeTabs = created.length;
+  await click({menuItemId: "clean-page", pageUrl: "https://example.test/?item[]=1&utm_medium=abc"});
+  assert.equal(created.length, beforeTabs);
+  assert.equal(sent.length, before);
+  assert.equal(actionTitle, "AirDrop: unsupported link encoding");
+
+  const original = "https://[::1]/?item%5B%5D=1&utm_medium=abc";
+  await click({menuItemId: "clean-link", linkUrl: original});
+  const preview = connect();
+  const result = await preview.send("preview-read");
+  assert.equal(result.original, original);
+  assert.equal(result.url, "https://[::1]/?item%5B%5D=1");
+  assert.equal((await preview.send("preview-clean")).status, "requested");
+  assert.deepEqual(sent.at(-1).payload, {url: result.url});
+  finishShare();
 });
 
 test("signed preview offers the original and existing toolbar shares directly", async () => {

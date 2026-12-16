@@ -38,7 +38,8 @@ Clean Page Link**, or right-click a link and choose **Preview Clean Link**.
 The preview shows the destination, resulting URL and any removed tracking
 keys. Choose **AirDrop clean link**, **AirDrop original link** or **Cancel**.
 When a link appears signed or there is nothing to remove, the preview offers
-the original. The toolbar button still shares the current page directly.
+the original. If the preview cannot use the link’s encoding, the toolbar
+shows an error. The toolbar button still shares the current page directly.
 If the helper reports another picker is open after you confirm, close that
 picker and reopen the preview to retry.
 

@@ -22,11 +22,16 @@ and Node.js 26 LTS. Apple Silicon is the initial target.
    the recipient in the macOS interface. If the badge shows **!**, hover over
    the toolbar icon to see the error.
 
-To try this development build, rebuild in the same directory and reload
-the unpacked extension in `brave://extensions`. If upgrading from 0.2.0,
-review the `scripting` permission introduced in 0.2.1. **Reinstall the helper
-from this checkout for PNG and selected-tab sharing.** Older helpers still support their
-existing actions.
+To try the **0.3.0 development candidate**, rebuild in the same directory and
+reload the unpacked extension in `brave://extensions`. Check that Brave shows
+version 0.3.0. If upgrading from 0.2.0, review the `scripting` permission
+introduced in 0.2.1. Selected tabs use optional tab access when Brave needs
+it to read the selection.
+
+**Reinstall the helper from this checkout for PNG and selected-tab sharing.**
+Close any open picker, run `scripts/uninstall-local.sh`, then repeat step 3
+with the extension ID shown in Brave. A 0.2.1 helper still supports page,
+link and text sharing, including the URL confirmed in a clean-link preview.
 
 To review a link before sharing, right-click a page and choose **Preview
 Clean Page Link**, or right-click a link and choose **Preview Clean Link**.
@@ -54,7 +59,7 @@ helper when updating from 0.1.0. The setup check flags a connected helper
 that cannot confirm support for sharing with source.
 
 Brave can replace line breaks and tabs with spaces in its context menu.
-When you choose either selection action, 0.2.1 tries to restore those
+When you choose either selection action, the extension tries to restore those
 characters from the matching selection in the clicked frame. Editable
 fields, restricted frames and pages without Web Crypto use Brave's menu
 text, so some formatting may be lost.
@@ -105,8 +110,8 @@ To uninstall, close any picker, run `scripts/uninstall-local.sh`, and remove the
 extension in Brave. To change the ID or update the local helper, uninstall and
 reinstall the helper. The installer refuses to overwrite existing files.
 
-Run `npm test` on macOS for the TypeScript build, isolated install/uninstall and
-native protocol checks. Read the [test plan](docs/testing.md) before relying on
+Run `npm test` on macOS for the TypeScript build, package checks, isolated
+install/uninstall and native protocol checks. Read the [test plan](docs/testing.md) before relying on
 AirDrop, the [architecture and trust model](docs/architecture.md) for design
 details, and the [publishing plan](docs/publishing.md) for distribution.
 

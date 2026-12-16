@@ -7,6 +7,7 @@
   <style>
     :root { color-scheme: light dark; }
     body { font: 1rem/1.55 system-ui, sans-serif; max-width: 45rem; margin: 3rem auto; padding: 0 1rem; }
+    .wordmark { display: block; width: min(16rem, 100%); height: auto; }
     h2 { margin-top: 2rem; }
     code { overflow-wrap: anywhere; user-select: all; }
     button { font: inherit; }
@@ -15,6 +16,10 @@
 </head>
 <body>
   <main>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+      <img class="wordmark" src="logo-light.svg" width="1106" height="144" alt="Local Share Bridge">
+    </picture>
     <h1>Check AirDrop setup</h1>
     <p>Check whether this browser can reach the macOS helper registered for this extension.</p>
     <button id="check" type="button">Check AirDrop setup</button>

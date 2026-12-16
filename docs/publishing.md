@@ -1,28 +1,27 @@
 # Publishing plan
 
-This development build includes clean-link previews, selected tabs and PNG sharing. The manifest
-still uses version 0.2.1. For the existing 0.1.0 draft, use the
+The 0.3.0 development candidate includes clean-link previews, selected tabs,
+PNG sharing and the Local Share Bridge artwork. For the existing 0.1.0 draft, use the
 [0.1.0 packaging instructions and source](https://github.com/m1ngshum/brave-airdrop/blob/3222a96fda7a6bed1c575166a27498ba84cac9b8/docs/publishing.md).
 Check the version in the archived manifest against the intended submission.
 
 1. Review the [release checklist](release-review.md) and pass the
    remaining [physical device checks](testing.md) before submission.
 2. From the repository root, build a fresh extension ZIP and checksum.
-   Review the ZIP contents. The manifest must be at the archive root.
+   Use an isolated checkout if Brave loads `dist` from another checkout.
 
    ```sh
-   (
-     set -eu
-     npm ci --ignore-scripts
-     npm run build
-     mkdir -p .build
-     staging=$(mktemp -d "$PWD/.build/store-zip.XXXXXX")
-     trap 'rm -rf "$staging"' EXIT
-     (cd dist && zip -MM -X "$staging/airdrop-extension.zip" manifest.json background.js image-validation.js setup.html setup.js selected-tabs.js clean-link.js preview.html preview.js)
-     mv "$staging/airdrop-extension.zip" .build/airdrop-extension.zip
-     (cd .build && shasum -a 256 airdrop-extension.zip > airdrop-extension.zip.sha256)
-   )
+   npm ci --ignore-scripts && npm run package
+   unzip -t .build/airdrop-extension.zip
+   unzip -Z1 .build/airdrop-extension.zip
+   unzip -p .build/airdrop-extension.zip manifest.json
+   (cd .build && shasum -a 256 -c airdrop-extension.zip.sha256)
    ```
+
+   Expect 15 files at the archive root, including the manifest, four PNG
+   icons and the two SVG wordmarks. The helper, source files, master artwork
+   and branding preview stay outside the ZIP. Use `branding/icon-128.png`
+   for the listing icon and capture screenshots from the reviewed build.
 
 3. Use the existing Local Share Bridge item in the [Chrome Web Store Developer Dashboard](https://developer.chrome.com/docs/webstore/publish).
    Confirm that its extension ID is `blbeidgcnkmmlcmgafgpgoaaabnnokga`.

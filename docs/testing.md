@@ -4,7 +4,8 @@
 temporary home. It covers exact origin matching, diagnostic framing, malformed
 and oversized frames, UTF-16 rejection, legacy and current setup replies,
 unsupported requests, install permissions, refusing to
-overwrite an existing registration, and retrying an interrupted uninstall.
+overwrite an existing registration, retrying an interrupted uninstall and
+checking the extension ZIP.
 Physical AirDrop tests require a nearby receiver.
 
 On macOS 27.2 with Brave 156.1.98.63, an isolated headless profile loaded the
@@ -113,6 +114,18 @@ UTF-8 file containing the selection, two LF bytes and the page or frame URL.
 For a frame that denies access, expect Brave's menu text with the frame URL.
 If the iPhone is missing, open Apple's instructions from the setup page.
 
+## 0.3.0 candidate checks
+
+1. Run `npm test`, then build and inspect the ZIP using the
+   [publishing instructions](publishing.md). Repeat from a clean checkout
+   of the same revision with the same toolchain and compare SHA-256 digests.
+2. Use a disposable Brave profile and load the unpacked ZIP. Confirm
+   version 0.3.0, the extension and toolbar icons, and the legibility of
+   the setup and preview wordmarks in light and dark mode.
+3. Repeat the outstanding [0.2.1 checks](#021-checks) on the 0.3.0 build
+   with its matching helper, then run the feature checks below on synthetic
+   content in Brave and on a nearby iPhone.
+
 ## Clean-link preview
 
 - Right-click a page or hyperlink and open the corresponding clean-link
@@ -121,6 +134,8 @@ If the iPhone is missing, open Apple's instructions from the setup page.
   received URL against the respective candidate.
 - Repeat with a signed URL containing a tracking key. Confirm the preview
   offers only the original and the received URL retains all parameters.
+- Try a URL with embedded credentials. Expect feedback without a preview
+  or picker. Repeat direct page and link sharing with ordinary URLs.
 - Cancel or close a preview and verify no picker opens. Verify the extension
   tab address, browser history and logs contain no previewed URL.
 

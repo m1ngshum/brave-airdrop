@@ -7,6 +7,7 @@
   <style>
     :root { color-scheme: light dark; }
     body { font: 1rem/1.55 system-ui, sans-serif; max-width: 45rem; margin: 3rem auto; padding: 0 1rem; }
+    .wordmark { display: block; width: min(16rem, 100%); height: auto; }
     li { margin-bottom: 1rem; overflow-wrap: anywhere; }
     li span { display: block; margin-bottom: 0.25rem; }
     dt { font-weight: bold; }
@@ -19,6 +20,10 @@
 </head>
 <body>
   <main>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+      <img class="wordmark" src="logo-light.svg" width="1106" height="144" alt="Local Share Bridge">
+    </picture>
     <h1>Share preview</h1>
     <section id="preview" hidden>
       <dl>

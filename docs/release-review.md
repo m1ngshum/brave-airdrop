@@ -39,7 +39,7 @@ uses no analytics. See the [privacy policy](privacy.md).
    Right-click the page, its IANA hyperlink, and selected text to test
    the three context-menu actions. Confirm the corresponding URL or text on
    the phone. The text may arrive as `AirDrop Selection.txt`.
-4. For 0.2.1, right-click the toolbar icon, choose **Check AirDrop setup**
+4. On the 0.3.0 candidate, right-click the toolbar icon, choose **Check AirDrop setup**
    and run the check. Update the helper if prompted. Assign a keyboard
    shortcut and use it to share the current page. Test **AirDrop Selection
    with Source** and confirm the received file includes a multiline
@@ -47,7 +47,7 @@ uses no analytics. See the [privacy policy](privacy.md).
    [device checks](testing.md#021-checks).
 5. Run the [clean-link checks](testing.md#clean-link-preview), the
    [PNG checks](testing.md#png-sharing) and the
-   [selected-tab checks](testing.md#selected-tabs) on the development build.
+   [selected-tab checks](testing.md#selected-tabs) on the 0.3.0 candidate.
 6. Close any open picker and run `scripts/uninstall-local.sh`. Remove the
    extension in Brave.
 
@@ -55,7 +55,8 @@ uses no analytics. See the [privacy policy](privacy.md).
 
 Build the candidate ZIP using the [publishing instructions](publishing.md).
 Review it and its SHA-256 checksum together. The ZIP contains the browser
-extension only.
+extension only. Confirm version 0.3.0 in the archived manifest and repeat the
+[candidate checks](testing.md#030-candidate-checks) from the unpacked ZIP.
 
 Before submitting to the store:
 

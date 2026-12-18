@@ -125,8 +125,10 @@ Only the AppKit delegate can return `shared`, `cancelled` or a terminal share
 error. `shared` is an OS callback; the project does not independently inspect
 the recipient device. No payload is written to logs or included in errors.
 
-The installer registers the same exact extension origin in the per-user Brave
-and Chrome native host directories. [Current Brave source](https://github.com/brave/brave-core/blob/master/app/brave_main_delegate.cc)
+Switchback retains the native host ID `app.braveairdrop.host` so existing
+registrations and older helpers remain compatible. The installer registers
+the same exact extension origin in the per-user Brave and Chrome native host
+directories. [Current Brave source](https://github.com/brave/brave-core/blob/master/app/brave_main_delegate.cc)
 uses Chrome’s location on macOS; the Brave registration covers builds using
 their own data directory. Both point at the same helper. The helper checks the
 caller argument against the registration beside its executable. This protects the browser

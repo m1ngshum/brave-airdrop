@@ -1,4 +1,4 @@
-# Release review
+# Switchback release review
 
 In 0.1.0 device tests, a page, a hyperlink and selected Unicode text
 arrived on an iPhone. When macOS rejects plain text, the helper shares the
@@ -24,7 +24,7 @@ uses no analytics. See the [privacy policy](privacy.md).
    Tools (`xcode-select --install`). Check out the exact helper source revision
    linked in the store test instructions.
 2. Install the review copy of the extension. In `brave://extensions`, confirm
-   the displayed ID. For the store item, run:
+   the name **Switchback** and the displayed ID. For the store item, run:
 
    ```sh
    scripts/install-local.sh blbeidgcnkmmlcmgafgpgoaaabnnokga

@@ -6,16 +6,17 @@ import {join} from "node:path";
 import test from "node:test";
 
 test("extension ZIP contains the candidate and its runtime assets", () => {
-  const output = mkdtempSync(join(tmpdir(), "lsb-package-"));
+  const output = mkdtempSync(join(tmpdir(), "switchback-package-"));
   try {
     execFileSync("sh", ["scripts/package-extension.sh", output]);
-    const zip = join(output, "airdrop-extension.zip");
+    const zip = join(output, "switchback.zip");
     execFileSync("unzip", ["-tq", zip]);
-    execFileSync("shasum", ["-a", "256", "-c", "airdrop-extension.zip.sha256"], {cwd: output});
+    execFileSync("shasum", ["-a", "256", "-c", "switchback.zip.sha256"], {cwd: output});
 
     const entries = execFileSync("unzip", ["-Z1", zip], {encoding: "utf8"}).trim().split("\n");
     const readEntry = (name) => execFileSync("unzip", ["-p", zip, name]);
     const manifest = JSON.parse(readEntry("manifest.json"));
+    assert.equal(manifest.name, "Switchback");
     assert.equal(manifest.version, "0.3.0");
     assert.deepEqual(manifest.icons, {
       16: "icon-16.png", 32: "icon-32.png", 48: "icon-48.png", 128: "icon-128.png",
@@ -35,10 +36,12 @@ test("extension ZIP contains the candidate and its runtime assets", () => {
       assert.equal(png.readUInt32BE(20), Number(size));
     }
     for (const logo of logos) {
+      assert.match(readEntry(logo).toString(), /<title>Switchback<\/title>/);
       assert.deepEqual(readEntry(logo), readFileSync(join("branding", logo)));
     }
     for (const page of pages) {
       const html = readEntry(page).toString();
+      assert.ok(html.includes('alt="Switchback"'));
       assert.ok(html.includes('media="(prefers-color-scheme: dark)" srcset="logo-dark.svg"'));
       assert.ok(html.includes('src="logo-light.svg"'));
       assert.ok(html.includes(`src="${page.replace(".html", ".js")}"`));

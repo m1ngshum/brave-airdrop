@@ -149,7 +149,7 @@ func stageReadingList(_ list: ReadingList, in parent: URL = FileManager.default.
 }
 
 private func stageFile(_ data: Data, named name: String, in parent: URL) throws -> URL {
-    let directory = parent.appendingPathComponent("brave-airdrop-" + UUID().uuidString, isDirectory: true)
+    let directory = parent.appendingPathComponent("switchback-" + UUID().uuidString, isDirectory: true)
     let files = FileManager.default
     try files.createDirectory(at: directory, withIntermediateDirectories: false,
                               attributes: [.posixPermissions: 0o700])

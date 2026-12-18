@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Share preview | Local Share Bridge</title>
+  <title>Share preview | Switchback</title>
   <style>
     :root { color-scheme: light dark; }
     body { font: 1rem/1.55 system-ui, sans-serif; max-width: 45rem; margin: 3rem auto; padding: 0 1rem; }
-    .wordmark { display: block; width: min(16rem, 100%); height: auto; }
+    .wordmark { display: block; width: min(12rem, 100%); height: auto; }
     li { margin-bottom: 1rem; overflow-wrap: anywhere; }
     li span { display: block; margin-bottom: 0.25rem; }
     dt { font-weight: bold; }
@@ -22,7 +22,7 @@
   <main>
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
-      <img class="wordmark" src="logo-light.svg" width="1106" height="144" alt="Local Share Bridge">
+      <img class="wordmark" src="logo-light.svg" width="760" height="144" alt="Switchback">
     </picture>
     <h1>Share preview</h1>
     <section id="preview" hidden>
@@ -44,7 +44,7 @@
     <section id="tabs" hidden>
       <div id="permission" hidden>
         <p>To preview the selection, Brave needs to allow access to tab titles and URLs.
-          This permission covers all tabs and can persist. Local Share Bridge queries
+          This permission covers all tabs and can persist. Switchback queries
           only highlighted tabs in the window you chose. Leave them selected while granting access.</p>
         <button id="allow" type="button">Allow tab access</button>
       </div>

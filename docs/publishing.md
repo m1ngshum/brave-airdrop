@@ -1,8 +1,8 @@
 # Publishing plan
 
 The 0.3.0 development candidate includes clean-link previews, selected tabs,
-PNG sharing and the Local Share Bridge artwork. For the existing 0.1.0 draft, use the
-[0.1.0 packaging instructions and source](https://github.com/m1ngshum/brave-airdrop/blob/3222a96fda7a6bed1c575166a27498ba84cac9b8/docs/publishing.md).
+PNG sharing and the Switchback artwork. For the existing 0.1.0 draft, use the
+[0.1.0 packaging instructions and source](https://github.com/m1ngshum/switchback/blob/3222a96fda7a6bed1c575166a27498ba84cac9b8/docs/publishing.md).
 Check the version in the archived manifest against the intended submission.
 
 1. Review the [release checklist](release-review.md) and pass the
@@ -12,10 +12,10 @@ Check the version in the archived manifest against the intended submission.
 
    ```sh
    npm ci --ignore-scripts && npm run package &&
-   unzip -t .build/airdrop-extension.zip &&
-   unzip -Z1 .build/airdrop-extension.zip &&
-   unzip -p .build/airdrop-extension.zip manifest.json &&
-   (cd .build && shasum -a 256 -c airdrop-extension.zip.sha256)
+   unzip -t .build/switchback.zip &&
+   unzip -Z1 .build/switchback.zip &&
+   unzip -p .build/switchback.zip manifest.json &&
+   (cd .build && shasum -a 256 -c switchback.zip.sha256)
    ```
 
    Expect 15 files at the archive root, including the manifest, four PNG
@@ -23,8 +23,9 @@ Check the version in the archived manifest against the intended submission.
    and branding preview stay outside the ZIP. Use `branding/icon-128.png`
    for the listing icon and capture screenshots from the reviewed build.
 
-3. Use the existing Local Share Bridge item in the [Chrome Web Store Developer Dashboard](https://developer.chrome.com/docs/webstore/publish).
-   Confirm that its extension ID is `blbeidgcnkmmlcmgafgpgoaaabnnokga`.
+3. In the [Chrome Web Store Developer Dashboard](https://developer.chrome.com/docs/webstore/publish),
+   locate the existing **Local Share Bridge** draft by extension ID
+   `blbeidgcnkmmlcmgafgpgoaaabnnokga`. Verify the listing name and ID before submission.
    Prepare the icon, screenshot, public [privacy policy](privacy.md), permission
    justifications, and reviewer instructions before requesting public review.
 4. Give reviewers a public link to the exact reviewed helper source revision
@@ -38,7 +39,7 @@ is the planned visibility.
 
 ## Terms and submission checks
 
-The review name is **Local Share Bridge**. Use AirDrop and Brave only to
+The candidate name is **Switchback**. Use AirDrop and Brave only to
 describe the feature and browser compatibility, and use original icons and
 artwork. Avoid marks in the store title, installer name and release branding.
 [Apple's trademark guidelines](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html)

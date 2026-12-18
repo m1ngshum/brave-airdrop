@@ -19,7 +19,7 @@ done
   export TZ=UTC0
   chmod 644 "$@"
   touch -t 198001010000 "$@"
-  zip -q -MM -X airdrop-extension.zip "$@"
-  shasum -a 256 airdrop-extension.zip > airdrop-extension.zip.sha256
+  zip -q -MM -X switchback.zip "$@"
+  shasum -a 256 switchback.zip > switchback.zip.sha256
 )
-mv "$staging/airdrop-extension.zip" "$staging/airdrop-extension.zip.sha256" "$output/"
+mv "$staging/switchback.zip" "$staging/switchback.zip.sha256" "$output/"

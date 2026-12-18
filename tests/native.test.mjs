@@ -34,7 +34,10 @@ test("installer restricts the executable and manifest to the installing user", (
   assert.equal(statSync(host + ".json").mode & 0o777, 0o600);
   const chromeManifest = join(homedir(), "Library/Application Support/Google/Chrome/NativeMessagingHosts/app.braveairdrop.host.json");
   const braveManifest = readFileSync(host + ".json", "utf8");
-  assert.deepEqual(JSON.parse(braveManifest).allowed_origins, [origin]);
+  const registration = JSON.parse(braveManifest);
+  assert.equal(registration.name, "app.braveairdrop.host");
+  assert.equal(registration.description, "Switchback native messaging helper");
+  assert.deepEqual(registration.allowed_origins, [origin]);
   assert.equal(readFileSync(chromeManifest, "utf8"), braveManifest);
   assert.equal(statSync(chromeManifest).mode & 0o777, 0o600);
 });

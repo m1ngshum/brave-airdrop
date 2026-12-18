@@ -1,4 +1,4 @@
-# Privacy
+# Switchback privacy
 
 When you explicitly share a page, link or selection, the extension reads the current
 page URL, clicked link URL or selected text and passes it to a local macOS

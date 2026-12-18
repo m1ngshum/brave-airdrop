@@ -61,7 +61,7 @@ try {
     }
   }
   if (command === "install") {
-    const stage = fs.mkdtempSync(path.join(folder, ".airdrop-"));
+    const stage = fs.mkdtempSync(path.join(folder, ".switchback-"));
     try {
       const binary = path.join(stage, host);
       const json = path.join(stage, "host.json");
@@ -70,7 +70,7 @@ try {
         {cwd: root, env: {...process.env, MACOSX_DEPLOYMENT_TARGET: "14.0"}, stdio: "inherit"});
       if (build.status !== 0) throw Error("Swift build failed; install Xcode Command Line Tools.");
       fs.chmodSync(binary, 0o700);
-      fs.writeFileSync(json, JSON.stringify({name: host, description: "AirDrop native messaging helper",
+      fs.writeFileSync(json, JSON.stringify({name: host, description: "Switchback native messaging helper",
         path: executable, type: "stdio", allowed_origins: [`chrome-extension://${process.argv[3]}/`]}, null, 2),
         {mode: 0o600});
       const linked = [];

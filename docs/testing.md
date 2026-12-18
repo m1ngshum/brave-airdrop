@@ -45,7 +45,7 @@ feedback, and a macOS 14 run. Image checks are listed below.
 
 ## 0.2.0 checks
 
-On December 13, 2026 (Hong Kong), [issue #14](https://github.com/m1ngshum/brave-airdrop/issues/14)
+On December 13, 2026 (Hong Kong), [issue #14](https://github.com/m1ngshum/switchback/issues/14)
 recorded checks of `aa45b6db84c56974ab7fa91fc1a7d2a9aa6ab8b5` on macOS 27.3
 with Brave 159.1.101.63. The local 0.2.0 ZIP passed integrity checks and
 contained only `manifest.json`, `background.js`, `setup.html` and `setup.js`.
@@ -120,8 +120,8 @@ If the iPhone is missing, open Apple's instructions from the setup page.
    [publishing instructions](publishing.md). Repeat from a clean checkout
    of the same revision with the same toolchain and compare SHA-256 digests.
 2. Use a disposable Brave profile and load the unpacked ZIP. Confirm
-   version 0.3.0, the extension and toolbar icons, and the legibility of
-   the setup and preview wordmarks in light and dark mode.
+   the name **Switchback**, version 0.3.0 and the extension and toolbar icons.
+   Check the setup and preview wordmarks in light and dark mode.
 3. Repeat the outstanding [0.2.1 checks](#021-checks) on the 0.3.0 build
    with its matching helper, then run the feature checks below on synthetic
    content in Brave and on a nearby iPhone.

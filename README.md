@@ -1,11 +1,18 @@
-# Local Share Bridge
+# Switchback
 
-An experimental macOS extension and native helper for sharing pages, links,
-selected tabs, text and small public PNGs from Brave through Apple's AirDrop
-interface. No account, backend or telemetry. This independent project is not affiliated with Apple or Brave. AirDrop and
+**Share directly between nearby devices.**
+
+Switchback pairs a Brave extension with a macOS helper to share pages, links,
+selected tabs, text and small public PNGs via AirDrop. It is experimental and
+uses no account, backend or telemetry.
+
+This independent project is not affiliated with Apple or Brave. AirDrop and
 macOS are trademarks of Apple Inc. Brave is a trademark of Brave Software, Inc.
 
 ## Local installation
+
+Upgrading from Local Share Bridge? Switchback keeps the same native host ID.
+Reload the extension from the same directory and verify its ID and shortcuts.
 
 Requires Brave, macOS 14+, Xcode Command Line Tools (`xcode-select --install`)
 and Node.js 26 LTS. Apple Silicon is the initial target.
@@ -48,7 +55,7 @@ setup**, then click the check button. The setup page shows the install command
 for this browser's extension ID and includes help if your iPhone is missing
 from the picker. A successful check confirms the helper responded.
 
-Assign a shortcut for Local Share Bridge in **Keyboard shortcuts** in your
+Assign a shortcut for Switchback in **Keyboard shortcuts** in your
 browser's Extensions settings (`brave://extensions/shortcuts` in Brave). The
 shortcut shares the current page just like the toolbar button.
 

@@ -11,10 +11,10 @@ Check the version in the archived manifest against the intended submission.
    Use an isolated checkout if Brave loads `dist` from another checkout.
 
    ```sh
-   npm ci --ignore-scripts && npm run package
-   unzip -t .build/airdrop-extension.zip
-   unzip -Z1 .build/airdrop-extension.zip
-   unzip -p .build/airdrop-extension.zip manifest.json
+   npm ci --ignore-scripts && npm run package &&
+   unzip -t .build/airdrop-extension.zip &&
+   unzip -Z1 .build/airdrop-extension.zip &&
+   unzip -p .build/airdrop-extension.zip manifest.json &&
    (cd .build && shasum -a 256 -c airdrop-extension.zip.sha256)
    ```
 
